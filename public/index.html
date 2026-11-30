@@ -162,6 +162,29 @@ input.txt,textarea.txt{width:100%;border:1px solid var(--line-2);border-radius:1
 .out.show{display:block}
 .textbox{border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;font-size:16.5px;line-height:1.6;white-space:pre-wrap;background:#fcfcfd;min-height:56px}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.myv{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.vchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--panel);border-radius:999px;padding:4px 12px 4px 4px;font-weight:600;font-size:13.5px}
+.vchip:hover{border-color:var(--brand-line)}
+.vchip.active{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(255,106,26,.12)}
+.vchip small{color:var(--muted);font-weight:500}
+.vchip .x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--faint);font-size:15px;line-height:1;margin-left:2px}
+.vchip .x:hover{background:#fde2e2;color:var(--err)}
+.vchip .new-ic{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.vchip .new-ic svg{width:15px;height:15px}
+.inline{display:flex;gap:8px}.inline input{flex:1;min-width:0}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink-2);margin-right:auto}
+.check input{accent-color:var(--brand);width:16px;height:16px}
+.out-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.out-head .tag{margin:0}
+.out-acts{display:flex;gap:6px}
+a.chip-btn{text-decoration:none;color:var(--ink)}
+.chip-btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.segs{margin-top:10px;border:1px solid var(--line-2);border-radius:14px;padding:4px 14px;background:#fcfcfd;max-height:260px;overflow-y:auto}
+.seg{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
+.seg:first-child{border-top:none}
+.seg time{font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--brand);background:var(--brand-soft);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.lib-sec{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:6px 0 10px}
+.hitem .del{width:38px;height:38px}
 .consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:14px}
 .consent input{margin-top:3px;accent-color:var(--brand)}
 .foot-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
@@ -419,16 +442,26 @@ pre.code .k{color:#ff9a5c}
 
         <!-- CLONE -->
         <div class="panel" id="panel-clone">
-          <div class="drop" id="clone-drop"></div>
+          <label class="lbl">Voice</label>
+          <div class="myv" id="myv"></div>
+          <div id="clone-new">
+            <div class="drop" id="clone-drop"></div>
+            <div class="grid2 field">
+              <div><label class="lbl" for="clone-ref">What is said in the recording <span style="color:var(--faint);font-weight:500">(optional, improves accuracy)</span></label>
+                <input class="txt" id="clone-ref" placeholder="Transcript of your reference clip"></div>
+              <div><label class="lbl" for="clone-name">Save to My Voices <span style="color:var(--faint);font-weight:500">(needs 5+ seconds of speech)</span></label>
+                <div class="inline"><input class="txt" id="clone-name" maxlength="60" placeholder="e.g. My narration voice"><button class="btn btn-ghost" id="clone-save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button></div></div>
+            </div>
+            <label class="consent"><input type="checkbox" id="clone-ok"> This is my own voice, or I have permission from the speaker to clone it.</label>
+          </div>
           <div class="grid2 field">
             <div><label class="lbl" for="clone-lang">Language to speak</label>
               <div class="select-wrap"><select class="ctl" id="clone-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
-            <div><label class="lbl" for="clone-ref">What is said in the recording <span style="color:var(--faint);font-weight:500">(optional, improves accuracy)</span></label>
-              <input class="txt" id="clone-ref" placeholder="Transcript of your reference clip"></div>
+            <div><label class="lbl" for="clone-pace">Speed</label>
+              <div class="select-wrap"><select class="ctl" id="clone-pace"><option value="0.9">0.9x</option><option value="1" selected>1.0x</option><option value="1.1">1.1x</option><option value="1.25">1.25x</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
           </div>
           <div class="field"><label class="lbl" for="clone-text">Text for your cloned voice</label>
             <div class="editor" style="padding-bottom:30px"><textarea id="clone-text" maxlength="1500" style="min-height:90px;padding-right:0" placeholder="नमस्ते! यह मेरी अपनी आवाज़ में बना AI वॉइस है।"></textarea><div class="meta" id="clone-count">0 / 1,500</div></div></div>
-          <label class="consent"><input type="checkbox" id="clone-ok"> This is my own voice, or I have permission from the speaker to clone it.</label>
           <div class="player-row" style="margin-top:16px">
             <div class="player" id="clone-player"></div>
             <a class="icon-btn" id="clone-dl" aria-disabled="true" title="Download MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
@@ -475,10 +508,18 @@ pre.code .k{color:#ff9a5c}
                 <option value="codemix">Code-mixed (Hinglish)</option>
               </select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
           </div>
-          <div class="out" id="stt-out"><span class="tag" id="stt-tag"></span><div class="textbox" id="stt-text"></div></div>
+          <div class="out" id="stt-out">
+            <div class="out-head"><span class="tag" id="stt-tag"></span>
+              <div class="out-acts">
+                <button class="chip-btn" id="stt-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+                <a class="chip-btn" id="stt-txt" download="transcript.txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>TXT</a>
+                <a class="chip-btn" id="stt-srt" download="subtitles.srt" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>SRT subtitles</a>
+              </div></div>
+            <div class="textbox" id="stt-text"></div>
+            <div class="segs" id="stt-segs" hidden></div>
+          </div>
           <div class="foot-row">
-            <span class="note">Clips up to 30 seconds · 22 languages · auto-detect</span>
-            <button class="btn btn-ghost" id="stt-copy" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+            <label class="check"><input type="checkbox" id="stt-ts" checked> Timestamps &amp; subtitles <span class="note" style="font-weight:500">· clips up to 30 s</span></label>
             <button class="btn btn-brand" id="stt-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Transcribe</button>
           </div>
         </div>
@@ -525,6 +566,7 @@ pre.code .k{color:#ff9a5c}
   <!-- ============ LIBRARY ============ -->
   <section class="view" id="view-library">
     <div class="page-head"><div><h1>Voice Library</h1><p><span id="lib-count">–</span> voices across Indian languages, accents and speaking styles.</p></div></div>
+    <div id="lib-mine"></div>
     <div class="lib-tools">
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="txt" id="lib-search" placeholder="Search by name, language or style — e.g. news, kids, tamil"></div>
       <div class="select-wrap"><select class="ctl" id="lib-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -535,7 +577,7 @@ pre.code .k{color:#ff9a5c}
 
   <!-- ============ PROJECTS ============ -->
   <section class="view" id="view-history">
-    <div class="page-head"><div><h1>Projects</h1><p>Everything you generate in this session. Download anything you want to keep.</p></div></div>
+    <div class="page-head"><div><h1>Projects</h1><p>Everything you generate is saved in this browser, so it is still here after a reload.</p></div><button class="btn btn-ghost" id="hist-clear" hidden>Clear all</button></div>
     <div class="hist" id="hist-list"></div>
   </section>
 
@@ -681,16 +723,36 @@ function recorder(el,{title,hint,max=30},onReady){
 }
 
 /* ---------- history ---------- */
-const HISTORY=[];
+let HISTORY=[];
 const KIND_ICON={tts:'<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',clone:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dub:'<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',agent:'<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/>'};
-function addHistory(kind,text,meta,blob){HISTORY.unshift({kind,text,meta,blob,url:URL.createObjectURL(blob),at:new Date()});$("#hist-count").textContent=HISTORY.length}
-function renderHistory(){
-  const el=$("#hist-list");
-  if(!HISTORY.length){el.innerHTML=`<div class="card empty-state"><div class="big"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b style="color:var(--ink);font-size:16px">No projects yet</b><p>Generate speech, clone a voice or dub audio — it will show up here.</p><button class="btn btn-brand" data-go="tts">Open the studio</button></div>`;return}
-  el.innerHTML=HISTORY.map((h,i)=>`<div class="hitem"><span class="kind"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KIND_ICON[h.kind]}</svg></span>
-    <div class="txt"><b>${esc(h.text)}</b><span>${esc(h.meta)} · ${h.at.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span></div>
-    <audio controls src="${h.url}"></audio><a class="icon-btn" href="${h.url}" download="bhashavoice-${h.kind}-${i+1}.mp3" title="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a></div>`).join("");
+const MAX_PROJECTS=150;
+/* Projects persist in IndexedDB (this browser only). Every call is guarded: the app still works if storage is blocked. */
+const DB={db:null,
+  open(){return new Promise(res=>{try{const r=indexedDB.open("bhashavoice",1);r.onupgradeneeded=()=>r.result.createObjectStore("projects",{keyPath:"id"});r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})},
+  store(mode){return this.db.transaction("projects",mode).objectStore("projects")},
+  put(x){try{this.db&&this.store("readwrite").put(x)}catch(e){}},
+  del(id){try{this.db&&this.store("readwrite").delete(id)}catch(e){}},
+  clear(){try{this.db&&this.store("readwrite").clear()}catch(e){}},
+  all(){return new Promise(res=>{try{if(!this.db)return res([]);const q=this.store("readonly").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}
+};
+const histUrl=h=>h.url||(h.url=URL.createObjectURL(h.blob));
+function updateHistCount(){$("#hist-count").textContent=HISTORY.length}
+function addHistory(kind,text,meta,blob){
+  const item={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),kind,text,meta,blob,at:Date.now()};
+  HISTORY.unshift(item); DB.put({...item,url:undefined});
+  while(HISTORY.length>MAX_PROJECTS) DB.del(HISTORY.pop().id);
+  updateHistCount();
 }
+function renderHistory(){
+  const el=$("#hist-list"); $("#hist-clear").hidden=!HISTORY.length;
+  if(!HISTORY.length){el.innerHTML=`<div class="card empty-state"><div class="big"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b style="color:var(--ink);font-size:16px">No projects yet</b><p>Generate speech, clone a voice or dub audio — it will show up here.</p><button class="btn btn-brand" data-go="tts">Open the studio</button></div>`;return}
+  el.innerHTML=HISTORY.map(h=>{const d=new Date(h.at);return `<div class="hitem"><span class="kind"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KIND_ICON[h.kind]||KIND_ICON.tts}</svg></span>
+    <div class="txt"><b>${esc(h.text)}</b><span>${esc(h.meta)} · ${d.toLocaleDateString([], {day:"numeric",month:"short"})}, ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span></div>
+    <audio controls preload="none" src="${histUrl(h)}"></audio><a class="icon-btn" href="${histUrl(h)}" download="bhashavoice-${h.kind}-${h.id}.mp3" title="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+    <button class="icon-btn del" data-del="${h.id}" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`}).join("");
+  $$("#hist-list [data-del]").forEach(b=>b.onclick=()=>{const id=b.dataset.del;HISTORY=HISTORY.filter(x=>x.id!==id);DB.del(id);updateHistCount();renderHistory()});
+}
+$("#hist-clear").onclick=()=>{if(!confirm("Delete all projects saved in this browser?"))return;HISTORY=[];DB.clear();updateHistCount();renderHistory()};
 
 /* ---------- voices ---------- */
 let PERSONS={};  // name -> {v3:id|null, styles:[voice]}
@@ -800,18 +862,61 @@ function fillSimpleVoices(sel,code){
 }
 
 /* ---------- clone ---------- */
+let MYVOICES=[], cloneSrc="new";
+async function loadMyVoices(){
+  try{const r=await fetch("/api/myvoices");const j=await r.json();if(!r.ok)throw new Error(j.error);MYVOICES=j.voices||[]}catch(e){MYVOICES=[]}
+  if(cloneSrc!=="new"&&!MYVOICES.some(v=>v.id===cloneSrc)) cloneSrc="new";
+  renderMyVoices(); renderLibMine();
+}
+function selectCloneVoice(id){
+  cloneSrc=id; const v=MYVOICES.find(x=>x.id===id);
+  if(v&&LANG[v.language]&&META.tts_languages.includes(v.language)) $("#clone-lang").value=v.language;
+  renderMyVoices();
+}
+function renderMyVoices(){
+  $("#myv").innerHTML=`<button type="button" class="vchip ${cloneSrc==="new"?"active":""}" data-src="new"><span class="new-ic">${ICON.mic}</span>New recording</button>`+
+    MYVOICES.map(v=>`<button type="button" class="vchip ${cloneSrc===v.id?"active":""}" data-src="${esc(v.id)}">${avatar(v.name,28)}${esc(v.name)} <small>${esc(LANG[v.language]?.name||v.language||"")}</small><span class="x" data-delvoice="${esc(v.id)}" title="Delete this voice" role="button">×</span></button>`).join("");
+  $("#clone-new").hidden=cloneSrc!=="new";
+  $$("#myv .vchip").forEach(c=>c.onclick=async e=>{
+    const del=e.target.closest("[data-delvoice]");
+    if(del){
+      const v=MYVOICES.find(x=>x.id===del.dataset.delvoice);
+      if(!confirm(`Delete the voice "${v?.name}" from your Sarvam account?`)) return;
+      try{await api("/api/deletevoice",{id:del.dataset.delvoice});toast("Voice deleted");if(cloneSrc===del.dataset.delvoice)cloneSrc="new";loadMyVoices()}catch(err){toast(err.message,true)}
+      return;
+    }
+    selectCloneVoice(c.dataset.src);
+  });
+}
+function renderLibMine(){
+  const el=$("#lib-mine");
+  el.innerHTML=MYVOICES.length?`<div class="lib-sec">My Voices</div><div class="lib-grid" style="margin-bottom:22px">${MYVOICES.map(v=>`<div class="vcard">${avatar(v.name,46)}<div class="info"><b>${esc(v.name)} <span class="mtag">CLONED</span></b><span>${esc(LANG[v.language]?.name||v.language||"")}${v.duration?` · ${Math.round(v.duration)}s sample`:""}</span></div><button class="use" data-usemine="${esc(v.id)}">Use</button></div>`).join("")}</div><div class="lib-sec">Library</div>`:"";
+  $$("#lib-mine [data-usemine]").forEach(b=>b.onclick=()=>{selectCloneVoice(b.dataset.usemine);go("clone")});
+}
 function initClone(){
   const pl=makePlayer($("#clone-player")); let ref=null;
   recorder($("#clone-drop"),{title:"Record or upload a reference voice",hint:"5–30 seconds of clear speech, one speaker, no music",max:30},b=>ref=b);
   const sel=$("#clone-lang"); META.tts_languages.forEach(c=>sel.add(new Option(`${LANG[c].name} (${LANG[c].native})`,c)));
   const ta=$("#clone-text"); ta.oninput=()=>$("#clone-count").textContent=`${ta.value.length.toLocaleString()} / 1,500`;
-  $("#clone-go").onclick=e=>busy(e.currentTarget,"Cloning…",async()=>{
-    if(!ref) throw new Error("Record or upload a reference voice first.");
-    if(!ta.value.trim()) throw new Error("Type the text your cloned voice should say.");
+  renderMyVoices(); loadMyVoices();
+  $("#clone-save").onclick=e=>busy(e.currentTarget,"Saving…",async()=>{
+    if(!ref) throw new Error("Record or upload at least 5 seconds of speech first.");
+    const name=$("#clone-name").value.trim(); if(!name) throw new Error("Give your voice a name.");
     if(!$("#clone-ok").checked) throw new Error("Please confirm you have permission to use this voice.");
-    const r=await api("/api/clone",{audio:await blobToB64(ref),mime:ref.type,ref_text:$("#clone-ref").value,text:ta.value.trim(),language_code:sel.value});
+    const r=await api("/api/savevoice",{audio:await blobToB64(ref),mime:ref.type,name,language_code:sel.value});
+    toast(`Saved "${r.name}" to My Voices`); $("#clone-name").value=""; cloneSrc=r.id; await loadMyVoices();
+  });
+  $("#clone-go").onclick=e=>busy(e.currentTarget,"Cloning…",async()=>{
+    if(!ta.value.trim()) throw new Error("Type the text your cloned voice should say.");
+    let payload={text:ta.value.trim(),language_code:sel.value,pace:+$("#clone-pace").value}, label;
+    if(cloneSrc==="new"){
+      if(!ref) throw new Error("Record or upload a reference voice, or pick one of your saved voices.");
+      if(!$("#clone-ok").checked) throw new Error("Please confirm you have permission to use this voice.");
+      Object.assign(payload,{audio:await blobToB64(ref),mime:ref.type,ref_text:$("#clone-ref").value}); label="Cloned voice";
+    } else { payload.voice_id=cloneSrc; label=MYVOICES.find(v=>v.id===cloneSrc)?.name||"My voice"; }
+    const r=await api("/api/clone",payload);
     const blob=new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}); await pl.load(blob);
-    enableDl("#clone-dl",blob,"bhashavoice-cloned.mp3"); addHistory("clone",ta.value.trim(),`Cloned voice · ${LANG[sel.value].name}`,blob);
+    enableDl("#clone-dl",blob,"bhashavoice-cloned.mp3"); addHistory("clone",ta.value.trim(),`${label} · ${LANG[sel.value].name}`,blob);
   });
 }
 
@@ -835,16 +940,36 @@ function initDub(){
 }
 
 /* ---------- stt ---------- */
+function srtTime(s){const ms=Math.round(s*1000),hh=Math.floor(ms/3600000),mm=Math.floor(ms%3600000/60000),ss=Math.floor(ms%60000/1000);return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")},${String(ms%1000).padStart(3,"0")}`}
+/* Sarvam can return one long segment per chunk; split it into readable cues (sentences, then
+   commas for long ones) and share the segment's time across them by character length. */
+function cueSplit(segs,maxLen=84){
+  const out=[];
+  for(const s of segs){
+    let parts=s.text.trim().split(/(?<=[.!?\u0964\u0965])\s+/).filter(Boolean);
+    parts=parts.flatMap(p=>p.length<=maxLen?[p]:p.split(/(?<=[,\u060C;:])\s+/).reduce((acc,w)=>{const l=acc[acc.length-1];if(l!==undefined&&(l+" "+w).length<=maxLen)acc[acc.length-1]=l+" "+w;else acc.push(w);return acc},[]));
+    const total=parts.reduce((n,p)=>n+p.length,0)||1, span=Math.max(0,s.end-s.start); let t=s.start;
+    parts.forEach((p,i)=>{const e=i===parts.length-1?s.end:t+span*p.length/total;out.push({text:p,start:t,end:e});t=e});
+  }
+  return out;
+}
+function toSRT(segs){return segs.map((s,i)=>`${i+1}\n${srtTime(s.start)} --> ${srtTime(Math.max(s.end,s.start+0.5))}\n${s.text.trim()}\n`).join("\n")}
 function initSTT(){
   let blob=null;
   recorder($("#stt-drop"),{title:"Record or upload audio",hint:"Any of 22 Indian languages — up to 30 seconds",max:30},b=>blob=b);
   const sel=$("#stt-lang"); sel.add(new Option("Auto-detect","unknown")); META.languages.forEach(l=>sel.add(new Option(`${l.name} (${l.native})`,l.code)));
   $("#stt-go").onclick=e=>busy(e.currentTarget,"Transcribing…",async()=>{
     if(!blob) throw new Error("Record or upload audio first.");
-    const r=await api("/api/stt",{audio:await blobToB64(blob),mime:blob.type,language_code:sel.value,mode:$("#stt-mode").value});
-    $("#stt-out").classList.add("show"); $("#stt-text").textContent=r.transcript||"(no speech detected)";
+    const r=await api("/api/stt",{audio:await blobToB64(blob),mime:blob.type,language_code:sel.value,mode:$("#stt-mode").value,timestamps:$("#stt-ts").checked});
+    const text=r.transcript||"";
+    $("#stt-out").classList.add("show"); $("#stt-text").textContent=text||"(no speech detected)";
     const ln=LANG[r.language_code]; $("#stt-tag").textContent=ln?`${ln.name}${r.language_probability?` · ${Math.round(r.language_probability*100)}% confidence`:""}`:"Transcript";
-    $("#stt-copy").style.display="";
+    $("#stt-txt").href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    const segs=cueSplit(r.segments||[]), srt=$("#stt-srt"), box=$("#stt-segs");
+    if(segs.length){
+      srt.href=URL.createObjectURL(new Blob([toSRT(segs)],{type:"application/x-subrip;charset=utf-8"})); srt.removeAttribute("aria-disabled");
+      box.innerHTML=segs.map(s=>`<div class="seg"><time>${fmt(s.start)} – ${fmt(s.end)}</time><span>${esc(s.text)}</span></div>`).join(""); box.hidden=false;
+    } else { srt.setAttribute("aria-disabled","true"); srt.removeAttribute("href"); box.hidden=true; }
   });
   $("#stt-copy").onclick=()=>{navigator.clipboard.writeText($("#stt-text").textContent);toast("Copied to clipboard")};
 }
@@ -903,9 +1028,11 @@ function initLibrary(){
 function initAPI(){
   const o=location.origin, ex=[
     ["POST","/api/tts","Text to Speech","Convert text to speech. Returns base64 MP3.",`{"text":"नमस्ते दुनिया","language_code":"hi-IN","speaker":"simran_hi_narration","pace":1.0,"pitch":0}`],
-    ["POST","/api/clone","Voice Cloning","Speak any text in the voice of a short reference clip.",`{"audio":"<base64 audio>","mime":"audio/webm","text":"Hello!","language_code":"en-IN"}`],
+    ["POST","/api/clone","Voice Cloning","Speak any text in a cloned voice: pass a reference clip, or a saved voice_id.",`{"audio":"<base64 audio>","mime":"audio/webm","text":"Hello!","language_code":"en-IN"}`],
+    ["POST","/api/savevoice","Save a voice","Save a 5–30 s recording to My Voices. Returns a voice id for /api/clone.",`{"audio":"<base64 audio>","mime":"audio/wav","name":"My narration voice","language_code":"hi-IN"}`],
+    ["GET","/api/myvoices","My Voices","List the voices saved on this account.",null],
     ["POST","/api/dub","AI Dubbing","Speech in → translated speech out, in another Indian language.",`{"audio":"<base64 audio>","mime":"audio/wav","target_language_code":"ta-IN","speaker":"shubh"}`],
-    ["POST","/api/stt","Speech to Text","Transcribe or translate speech in 22 Indian languages.",`{"audio":"<base64 audio>","mime":"audio/wav","language_code":"unknown","mode":"transcribe"}`],
+    ["POST","/api/stt","Speech to Text","Transcribe or translate speech in 22 Indian languages.",`{"audio":"<base64 audio>","mime":"audio/wav","language_code":"unknown","mode":"transcribe","timestamps":true}`],
     ["POST","/api/agent","Voice Agent","One conversational turn: text or audio in, spoken reply out.",`{"text":"Kolkata ke baare mein batao","history":[],"speaker":"shubh"}`],
     ["GET","/api/meta","Voices & languages","List every voice, language and model the platform supports.",null],
   ];
@@ -920,6 +1047,7 @@ $("#hero-start").onclick=()=>{go("tts");setTimeout(()=>$("#tts-text").focus(),40
 $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading demo…",()=>generateTTS(null,SAMPLES[$("#tts-lang").value]))};
 
 /* ---------- boot ---------- */
+DB.open().then(DB.all.bind(DB)).then(items=>{HISTORY=items.sort((a,b)=>b.at-a.at);updateHistCount();if($("#view-history").classList.contains("active"))renderHistory()});
 fetch("/api/meta").then(r=>r.json()).then(m=>{
   META=m; m.languages.forEach(l=>LANG[l.code]=l); buildPersons();
   $("#voice-count").textContent=m.voices.length; $("#st-voices").textContent=m.voices.length; $("#feat-voices").textContent=m.voices.length;

@@ -126,7 +126,7 @@ def tts(text, language_code, speaker, pace=1.0, temperature=None, pitch=None):
     return audio
 
 
-def stt(audio_bytes, mime, language_code="unknown", mode="transcribe"):
+def stt(audio_bytes, mime, language_code="unknown", mode="transcribe", timestamps=False):
     base_mime = (mime or "audio/wav").split(";")[0].strip().lower()
     codec = CODEC_BY_MIME.get(base_mime)
     ext = codec or "wav"
@@ -134,9 +134,16 @@ def stt(audio_bytes, mime, language_code="unknown", mode="transcribe"):
                   mode=mode, language_code=language_code)
     if codec:
         kwargs["input_audio_codec"] = codec
+    if timestamps:
+        kwargs["with_timestamps"] = True
     r = client.speech_to_text.transcribe(**kwargs)
-    return {"transcript": r.transcript, "language_code": r.language_code,
-            "language_probability": r.language_probability}
+    out = {"transcript": r.transcript, "language_code": r.language_code,
+           "language_probability": r.language_probability}
+    ts = getattr(r, "timestamps", None)
+    if ts and getattr(ts, "words", None):
+        out["segments"] = [{"text": t, "start": s, "end": e} for t, s, e in
+                           zip(ts.words, ts.start_time_seconds, ts.end_time_seconds)]
+    return out
 
 
 def translate(text, source, target):
@@ -179,23 +186,58 @@ def api_clone(body):
         raise ValueError("Type the text the cloned voice should speak.")
     if len(text) > 1500:
         raise ValueError("Keep cloned-voice text under 1500 characters.")
-    if not body.get("audio"):
-        raise ValueError("Record or upload a reference voice first.")
-    base_mime = (body.get("mime") or "audio/wav").split(";")[0].strip().lower()
-    ext = CODEC_BY_MIME.get(base_mime, "wav")
-    kwargs = dict(text=text, ref_audio=(f"reference.{ext}", base64.b64decode(body["audio"]), base_mime),
-                  language_code=body.get("language_code", "hi-IN"), output_audio_codec="mp3",
-                  pace=float(body.get("pace", 1.0)))
-    if (body.get("ref_text") or "").strip():
-        kwargs["ref_text"] = body["ref_text"].strip()
+    kwargs = dict(text=text, language_code=body.get("language_code", "hi-IN"),
+                  output_audio_codec="mp3", pace=float(body.get("pace", 1.0)))
+    if body.get("voice_id"):
+        kwargs["voice_id"] = body["voice_id"]
+    elif body.get("audio"):
+        kwargs["ref_audio"] = _audio_file(body, "reference")
+        if (body.get("ref_text") or "").strip():
+            kwargs["ref_text"] = body["ref_text"].strip()
+    else:
+        raise ValueError("Record a reference voice or pick one of your saved voices.")
     r = client.voice_cloning.convert(**kwargs)
     return {"audio": r.audio_b64, "mime": "audio/mpeg", "duration": r.audio_duration}
+
+
+def _audio_file(body, stem):
+    base_mime = (body.get("mime") or "audio/wav").split(";")[0].strip().lower()
+    ext = CODEC_BY_MIME.get(base_mime, "wav")
+    return (f"{stem}.{ext}", base64.b64decode(body["audio"]), base_mime)
+
+
+def api_my_voices(_):
+    """Voices the account has saved with voice cloning."""
+    data = client.voice_cloning.list_voices(limit=100).data
+    return {"voices": [{"id": v.id, "name": v.name, "language": v.language,
+                        "duration": v.sample_duration_seconds,
+                        "created_at": v.created_at.isoformat() if v.created_at else None}
+                       for v in (data.voices or []) if v.status != "deleted"]}
+
+
+def api_save_voice(body):
+    name = (body.get("name") or "").strip()
+    if not name:
+        raise ValueError("Give your voice a name.")
+    if not body.get("audio"):
+        raise ValueError("Record or upload at least 5 seconds of speech first.")
+    r = client.voice_cloning.create_voice(file=_audio_file(body, "voice"), name=name[:60],
+                                          language=body.get("language_code", "hi-IN"),
+                                          remove_background_noise=True)
+    return {"id": r.data.voice_id, "name": name[:60], "language": body.get("language_code", "hi-IN")}
+
+
+def api_delete_voice(body):
+    if not body.get("id"):
+        raise ValueError("Missing voice id.")
+    client.voice_cloning.delete_voice(body["id"])
+    return {"deleted": body["id"]}
 
 
 def api_stt(body):
     audio = base64.b64decode(body["audio"])
     return stt(audio, body.get("mime"), body.get("language_code", "unknown"),
-               body.get("mode", "transcribe"))
+               body.get("mode", "transcribe"), bool(body.get("timestamps")))
 
 
 def api_dub(body):
@@ -250,7 +292,8 @@ def api_agent(body):
             "audio": b64(audio), "mime": "audio/mpeg"}
 
 
-ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent}
+ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
+          "/api/deletevoice": api_delete_voice, "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent}
 
 
 # ---------------------------------------------------------------- HTTP server
@@ -272,6 +315,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self._route() == "/api/meta":
             return self._send(200, api_meta(None))
+        if self._route() == "/api/myvoices":
+            try:
+                return self._send(200, api_my_voices(None))
+            except Exception as e:
+                return self._send(*self._error(e))
         self._send(404, {"error": "Not found"})
 
     def do_POST(self):
@@ -287,11 +335,17 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as e:
             self._send(400, {"error": str(e)})
         except Exception as e:  # surface Sarvam API errors to the UI
-            status = getattr(e, "status_code", 500) or 500
-            detail = getattr(e, "body", None)
-            if isinstance(detail, dict):
-                detail = (detail.get("error") or {}).get("message") or json.dumps(detail)
-            self._send(status if 400 <= status < 600 else 500, {"error": str(detail or e)})
+            self._send(*self._error(e))
+
+    @staticmethod
+    def _error(e):
+        status = getattr(e, "status_code", 500) or 500
+        detail = getattr(e, "body", None)
+        if isinstance(detail, dict):
+            err = detail.get("error") or {}
+            reasons = err.get("failure_reasons") or []
+            detail = " ".join([err.get("message") or ""] + reasons).strip() or json.dumps(detail)
+        return (status if 400 <= status < 600 else 500, {"error": str(detail or e)})
 
     def log_message(self, fmt, *args):
         print(f"[{self.log_date_time_string()}] {fmt % args}")

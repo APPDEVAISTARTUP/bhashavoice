@@ -3,10 +3,11 @@
 AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.ai).
 
 - **Text to Speech**: 259 voices (Bulbul v3 + v4 Flash), 11 languages, speed and pitch control
-- **Voice Cloning**: speak any text in the voice of a 5–30 second reference clip
+- **Voice Cloning**: speak any text in the voice of a 5–30 second reference clip, and save voices to **My Voices** for reuse
 - **AI Dubbing**: speech in one Indian language, speech out in another
-- **Speech to Text**: 22 languages, transcript / English translation / Roman script / code-mixed
+- **Speech to Text**: 22 languages, transcript / English translation / Roman script / code-mixed, with timestamps and `.srt` subtitle export
 - **Voice Agent**: spoken conversation powered by `sarvam-105b-conversations`
+- **Projects**: everything you generate is kept in the browser (IndexedDB) across reloads
 
 ## Run locally
 
