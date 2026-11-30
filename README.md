@@ -18,6 +18,8 @@ python3 server.py
 
 Open http://localhost:8000.
 
+On Windows you can just double-click `start.bat`: it installs the dependency, starts the server and opens the browser.
+
 ## Layout
 
 | Path | What it is |
