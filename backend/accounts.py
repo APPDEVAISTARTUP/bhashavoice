@@ -1,0 +1,200 @@
+"""Accounts: email + password users in Postgres, signed session cookies, throttling, admin."""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import time
+import uuid
+from datetime import timedelta
+from http.cookies import SimpleCookie
+
+from . import billing, db
+
+SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
+SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+ENABLED = bool(SESSION_SECRET)
+SESSION_DAYS = 30
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+USER_COLS = "id, email, name, plan, credits, period_start, is_admin, disabled, session_version, created_at"
+
+
+class AuthError(Exception):
+    """A user-facing sign-in problem (wrong password, throttled, ...)."""
+
+
+# ---------------------------------------------------------------- sessions
+def _sign(data):
+    return hmac.new(SESSION_SECRET.encode(), data.encode(), "sha256").hexdigest()
+
+
+def session_cookie(user=None):
+    secure = "; Secure" if os.environ.get("VERCEL") else ""
+    if not user:
+        return {"Set-Cookie": f"bv_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}"}
+    max_age = SESSION_DAYS * 86400
+    payload = base64.urlsafe_b64encode(json.dumps(
+        {"uid": str(user["id"]), "v": user["session_version"], "exp": int(time.time()) + max_age}
+    ).encode()).decode().rstrip("=")
+    return {"Set-Cookie": f"bv_session={payload}.{_sign(payload)}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"}
+
+
+def _parse(cookie_header):
+    if not ENABLED or not cookie_header:
+        return None
+    morsel = SimpleCookie(cookie_header).get("bv_session")
+    if not morsel or "." not in morsel.value:
+        return None
+    payload, sig = morsel.value.rsplit(".", 1)
+    if not hmac.compare_digest(sig, _sign(payload)):
+        return None
+    try:
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except ValueError:
+        return None
+    return data if data.get("exp", 0) > time.time() and data.get("uid") else None
+
+
+def current_user(cookie_header):
+    """The signed-in user's row (with this period's credits refilled), or None."""
+    data = _parse(cookie_header)
+    if not data or not db.ENABLED:
+        return None
+    try:
+        uid = uuid.UUID(data["uid"])
+    except ValueError:
+        return None
+    user = db.one(f"SELECT {USER_COLS} FROM users WHERE id = %s", (uid,))
+    if not user or user["disabled"] or user["session_version"] != data.get("v"):
+        return None
+    user["credits"] = billing.refill_if_due(uid)
+    return user
+
+
+def public(user):
+    if not user:
+        return None
+    plan = billing.PLANS.get(user["plan"], billing.PLANS["free"])
+    return {"id": str(user["id"]), "email": user["email"], "name": user["name"], "plan": user["plan"],
+            "plan_name": plan["name"], "monthly_credits": plan["monthly_credits"], "credits": user["credits"],
+            "period_end": (user["period_start"] + billing.PERIOD).isoformat(), "is_admin": user["is_admin"]}
+
+
+# ---------------------------------------------------------------- throttling
+def allow(key, limit, window_seconds):
+    """Fixed-window counter. True while `key` has made fewer than `limit` calls in the window."""
+    row = db.one("""
+        INSERT INTO rate_limits (key, window_start, count) VALUES (%s, now(), 1)
+        ON CONFLICT (key) DO UPDATE SET
+          count = CASE WHEN rate_limits.window_start < now() - make_interval(secs => %s) THEN 1 ELSE rate_limits.count + 1 END,
+          window_start = CASE WHEN rate_limits.window_start < now() - make_interval(secs => %s) THEN now() ELSE rate_limits.window_start END
+        RETURNING count""", (key, window_seconds, window_seconds))
+    return row["count"] <= limit
+
+
+def _check_login_throttle(email, ip):
+    rows = db.one("""SELECT
+        count(*) FILTER (WHERE key = %s AND NOT ok) AS by_email,
+        count(*) FILTER (WHERE key = %s AND NOT ok) AS by_ip
+        FROM auth_attempts WHERE created_at > now() - interval '15 minutes' AND key IN (%s, %s)""",
+                  (f"email:{email}", f"ip:{ip}", f"email:{email}", f"ip:{ip}"))
+    if rows["by_email"] >= 8 or rows["by_ip"] >= 40:
+        raise AuthError("Too many sign-in attempts. Please wait 15 minutes and try again.")
+
+
+def _record_attempt(email, ip, ok):
+    db.execute("INSERT INTO auth_attempts (key, ok) VALUES (%s, %s), (%s, %s)", (f"email:{email}", ok, f"ip:{ip}", ok))
+    if ok:
+        db.execute("DELETE FROM auth_attempts WHERE key = %s AND NOT ok", (f"email:{email}",))
+
+
+# ---------------------------------------------------------------- passwords
+def _hash(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200_000)
+
+
+def _create_user(c, uid, email, name, salt, pw_hash):
+    allowance = billing.PLANS["free"]["monthly_credits"]
+    user = c.execute(f"INSERT INTO users (id, email, name, pw_salt, pw_hash, is_admin, credits) VALUES (%s, %s, %s, %s, %s, %s, 0) "
+                     f"RETURNING {USER_COLS}", (uid, email, name, salt, pw_hash, email in ADMIN_EMAILS)).fetchone()
+    user["credits"] = billing._apply(c, uid, allowance, "grant", note="Welcome credits (Free plan)")
+    return user
+
+
+def signup(body, ip):
+    email = (body.get("email") or "").strip().lower()
+    name = re.sub(r"\s+", " ", body.get("name") or "").strip()[:40] or email.split("@")[0]
+    password = body.get("password") or ""
+    if not EMAIL_RE.match(email) or len(email) > 200:
+        raise AuthError("Enter a valid email address.")
+    if len(password) < 8:
+        raise AuthError("Use a password with at least 8 characters.")
+    if SIGNUP_CODE and not hmac.compare_digest((body.get("code") or "").strip(), SIGNUP_CODE):
+        raise AuthError("That invite code is not valid.")
+    if not allow(f"signup:{ip}", 10, 3600):
+        raise AuthError("Too many new accounts from this network. Try again in an hour.")
+    salt = os.urandom(16)
+
+    def go(c):
+        with c.transaction():
+            if c.execute("SELECT 1 FROM users WHERE email = %s", (email,)).fetchone():
+                raise AuthError("An account with this email already exists. Sign in instead.")
+            return _create_user(c, uuid.uuid4(), email, name, salt, _hash(password, salt))
+    return db.run(go)
+
+
+def login(body, ip, legacy_lookup=None):
+    """legacy_lookup(email) -> old Blob-stored record, used once to move pre-database accounts."""
+    email = (body.get("email") or "").strip().lower()
+    password = body.get("password") or ""
+    if not EMAIL_RE.match(email):
+        raise AuthError("Wrong email or password.")
+    _check_login_throttle(email, ip)
+    user = db.one(f"SELECT {USER_COLS}, pw_salt, pw_hash FROM users WHERE email = %s", (email,))
+    if not user and legacy_lookup:
+        old = legacy_lookup(email)
+        if old and hmac.compare_digest(bytes.fromhex(old["hash"]), _hash(password, bytes.fromhex(old["salt"]))):
+            def go(c):
+                with c.transaction():
+                    return _create_user(c, uuid.UUID(hex=old["uid"]), email, old.get("name") or email.split("@")[0],
+                                        bytes.fromhex(old["salt"]), bytes.fromhex(old["hash"]))
+            db.run(go)
+            user = db.one(f"SELECT {USER_COLS}, pw_salt, pw_hash FROM users WHERE email = %s", (email,))
+    ok = bool(user) and hmac.compare_digest(bytes(user["pw_hash"]), _hash(password, bytes(user["pw_salt"])))
+    _record_attempt(email, ip, ok)
+    if not ok:
+        raise AuthError("Wrong email or password.")
+    if user["disabled"]:
+        raise AuthError("This account has been disabled.")
+    is_admin = user["is_admin"] or email in ADMIN_EMAILS
+    db.execute("UPDATE users SET last_login_at = now(), is_admin = %s WHERE id = %s", (is_admin, user["id"]))
+    user["is_admin"] = is_admin
+    return user
+
+
+def sign_out_everywhere(user_id):
+    db.execute("UPDATE users SET session_version = session_version + 1 WHERE id = %s", (user_id,))
+
+
+# ---------------------------------------------------------------- admin
+def admin_users(query=""):
+    q = f"%{query.strip().lower()}%"
+    return db.all_rows("""
+        SELECT u.id, u.email, u.name, u.plan, u.credits, u.is_admin, u.disabled, u.created_at, u.last_login_at,
+               coalesce(-sum(l.delta) FILTER (WHERE l.kind IN ('usage','adjust','refund') AND l.created_at > u.period_start), 0) AS used_this_period
+        FROM users u LEFT JOIN credit_ledger l ON l.user_id = u.id
+        WHERE u.email LIKE %s OR lower(u.name) LIKE %s
+        GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200""", (q, q))
+
+
+def admin_set_plan(user_id, plan):
+    if plan not in billing.PLANS:
+        raise ValueError("Unknown plan.")
+    db.execute("UPDATE users SET plan = %s WHERE id = %s", (plan, user_id))
+
+
+def admin_set_disabled(user_id, disabled):
+    db.execute("UPDATE users SET disabled = %s, session_version = session_version + 1 WHERE id = %s", (disabled, user_id))

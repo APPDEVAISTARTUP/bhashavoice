@@ -3,23 +3,21 @@
 """
 
 import base64
+import time
 import contextvars
-import hashlib
-import hmac
 import inspect
 import json
 import os
 import re
-import time
 import typing
 import urllib.parse
 import uuid
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import httpx
 from sarvamai import SarvamAI
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,6 +33,12 @@ if not os.environ.get("SARVAM_API_KEY"):
     raise SystemExit("SARVAM_API_KEY is not set. Put it in .env first.")
 
 client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
+
+# The backend package reads its settings from the environment, so import it after .env is loaded.
+import sys  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from backend import accounts, billing, db  # noqa: E402
+from backend.billing import Bill, InsufficientCredits, price  # noqa: E402
 
 CHAT_MODEL = "sarvam-105b-conversations"
 STT_MODEL = "saaras:v3"
@@ -142,8 +146,7 @@ def stt(audio_bytes, mime, language_code="unknown", mode="transcribe", timestamp
                   mode=mode, language_code=language_code)
     if codec:
         kwargs["input_audio_codec"] = codec
-    if timestamps:
-        kwargs["with_timestamps"] = True
+    kwargs["with_timestamps"] = True  # always: the timestamps also give the billable duration
     r = client.speech_to_text.transcribe(**kwargs)
     out = {"transcript": r.transcript, "language_code": r.language_code,
            "language_probability": r.language_probability}
@@ -151,7 +154,22 @@ def stt(audio_bytes, mime, language_code="unknown", mode="transcribe", timestamp
     if ts and getattr(ts, "words", None):
         out["segments"] = [{"text": t, "start": s, "end": e} for t, s, e in
                            zip(ts.words, ts.start_time_seconds, ts.end_time_seconds)]
+    out["seconds"] = _audio_seconds(out.get("segments"), audio_bytes)
+    if not timestamps:
+        out.pop("segments", None)
     return out
+
+
+def _audio_seconds(segments, data):
+    """Billable length of a clip: the last timestamp, else the WAV header, else a size estimate."""
+    ends = [s["end"] for s in segments or [] if s.get("end")]
+    if ends:
+        return max(ends)
+    if data[:4] == b"RIFF" and len(data) > 44:
+        byte_rate = int.from_bytes(data[28:32], "little")
+        if byte_rate:
+            return (len(data) - 44) / byte_rate
+    return min(30.0, len(data) / 4000)
 
 
 def translate(text, source, target):
@@ -176,19 +194,35 @@ def api_meta(_):
             "tts_languages": TTS_LANGS, "voices": VOICES}
 
 
+# ================================================================ request context
+CURRENT_USER = contextvars.ContextVar("user", default=None)
+ACCOUNTS = accounts.ENABLED
+
+
+def _user():
+    return CURRENT_USER.get()
+
+
+def _uid():
+    user = CURRENT_USER.get()
+    return user["id"] if user else None
+
+
+# ================================================================ quick features (billed per request)
 def api_tts(body):
     text = (body.get("text") or "").strip()
     if not text:
         raise ValueError("Text is empty.")
     if len(text) > TTS_MAX_CHARS:
         raise ValueError(f"Text is longer than {TTS_MAX_CHARS} characters.")
-    audio = tts(text, body.get("language_code", "hi-IN"), body.get("speaker", "shubh"),
-                float(body.get("pace", 1.0)), body.get("temperature"), float(body.get("pitch") or 0))
-    return {"audio": b64(audio), "mime": "audio/mpeg", "chars": len(text)}
+    with Bill(_uid(), "tts_char", len(text)) as bill:
+        audio = tts(text, body.get("language_code", "hi-IN"), body.get("speaker", "shubh"),
+                    float(body.get("pace", 1.0)), body.get("temperature"), float(body.get("pitch") or 0))
+    return {"audio": b64(audio), "mime": "audio/mpeg", "chars": len(text), "credits_used": bill.charged}
 
 
 def api_clone(body):
-    """Instant voice cloning: a short reference recording + text -> speech in that voice."""
+    """Instant voice cloning: a short reference recording (or a saved voice) + text -> speech."""
     text = (body.get("text") or "").strip()
     if not text:
         raise ValueError("Type the text the cloned voice should speak.")
@@ -205,8 +239,9 @@ def api_clone(body):
             kwargs["ref_text"] = body["ref_text"].strip()
     else:
         raise ValueError("Record a reference voice or pick one of your saved voices.")
-    r = client.voice_cloning.convert(**kwargs)
-    return {"audio": r.audio_b64, "mime": "audio/mpeg", "duration": r.audio_duration}
+    with Bill(_uid(), "clone_char", len(text)) as bill:
+        r = client.voice_cloning.convert(**kwargs)
+    return {"audio": r.audio_b64, "mime": "audio/mpeg", "duration": r.audio_duration, "credits_used": bill.charged}
 
 
 def _audio_file(body, stem):
@@ -215,25 +250,36 @@ def _audio_file(body, stem):
     return (f"{stem}.{ext}", base64.b64decode(body["audio"]), base_mime)
 
 
-def _voice_tag():
-    user = CURRENT_USER.get()
-    return f" ~{user['uid'][:8]}" if user else ""
+def _sarvam_voices():
+    out, offset = [], 0
+    while True:
+        page = client.voice_cloning.list_voices(limit=100, offset=offset).data.voices or []
+        out += [v for v in page if v.status != "deleted"]
+        if len(page) < 100:
+            return out
+        offset += 100
+
+
+def _voice_json(v, name=None):
+    return {"id": v.id, "name": name or re.sub(r" ~[0-9a-f]{8}$", "", v.name or ""), "language": v.language,
+            "duration": v.sample_duration_seconds, "created_at": v.created_at.isoformat() if v.created_at else None}
 
 
 def _owned_voices():
-    """Saved voices visible to the current user. With accounts on, each voice name carries
-    a short owner tag; without accounts every saved voice on the Sarvam account is shown."""
-    tag = _voice_tag()
-    data = client.voice_cloning.list_voices(limit=100).data
-    out = []
-    for v in data.voices or []:
-        if v.status == "deleted" or (tag and not (v.name or "").endswith(tag)):
-            continue
-        name = re.sub(r" ~[0-9a-f]{8}$", "", v.name or "")
-        out.append({"id": v.id, "name": name, "language": v.language,
-                    "duration": v.sample_duration_seconds,
-                    "created_at": v.created_at.isoformat() if v.created_at else None})
-    return out
+    """Saved voices of the signed-in user (all saved voices in single-user mode)."""
+    live = _sarvam_voices()
+    user = _user()
+    if not user:
+        return [_voice_json(v) for v in live]
+    mine = {r["id"]: r["name"] for r in db.all_rows("SELECT id, name FROM voices WHERE user_id = %s", (user["id"],))}
+    tag = f" ~{user['id'].hex[:8]}"
+    for v in live:  # adopt voices saved before the database existed (their names carry the owner tag)
+        if v.id not in mine and (v.name or "").endswith(tag):
+            name = (v.name or "")[:-len(tag)]
+            db.execute("INSERT INTO voices (id, user_id, name, language) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                       (v.id, user["id"], name, v.language))
+            mine[v.id] = name
+    return [_voice_json(v, mine[v.id]) for v in live if v.id in mine]
 
 
 def api_my_voices(_):
@@ -246,15 +292,22 @@ def api_save_voice(body):
         raise ValueError("Give your voice a name.")
     if not body.get("audio"):
         raise ValueError("Record or upload at least 5 seconds of speech first.")
-    r = client.voice_cloning.create_voice(file=_audio_file(body, "voice"), name=name + _voice_tag(),
-                                          language=body.get("language_code", "hi-IN"),
-                                          remove_background_noise=True)
-    return {"id": r.data.voice_id, "name": name, "language": body.get("language_code", "hi-IN")}
+    user, lang = _user(), body.get("language_code", "hi-IN")
+    tag = f" ~{user['id'].hex[:8]}" if user else ""
+    with Bill(_uid(), "save_voice") as bill:
+        r = client.voice_cloning.create_voice(file=_audio_file(body, "voice"), name=name + tag,
+                                              language=lang, remove_background_noise=True)
+    if user:
+        db.execute("INSERT INTO voices (id, user_id, name, language) VALUES (%s, %s, %s, %s)",
+                   (r.data.voice_id, user["id"], name, lang))
+    return {"id": r.data.voice_id, "name": name, "language": lang, "credits_used": bill.charged}
 
 
 def _check_voice(voice_id):
-    if ACCOUNTS and not any(v["id"] == voice_id for v in _owned_voices()):
-        raise PermissionError("That voice is not in your My Voices.")
+    user = _user()
+    if user and not db.one("SELECT 1 FROM voices WHERE id = %s AND user_id = %s", (voice_id, user["id"])):
+        if not any(v["id"] == voice_id for v in _owned_voices()):
+            raise PermissionError("That voice is not in your My Voices.")
 
 
 def api_delete_voice(body):
@@ -262,65 +315,80 @@ def api_delete_voice(body):
         raise ValueError("Missing voice id.")
     _check_voice(body["id"])
     client.voice_cloning.delete_voice(body["id"])
+    if _user():
+        db.execute("DELETE FROM voices WHERE id = %s", (body["id"],))
     return {"deleted": body["id"]}
 
 
 def api_stt(body):
     audio = base64.b64decode(body["audio"])
-    return stt(audio, body.get("mime"), body.get("language_code", "unknown"),
-               body.get("mode", "transcribe"), bool(body.get("timestamps")))
+    with Bill(_uid(), "stt_second", 30) as bill:  # clips are at most 30 s; settled to the real length below
+        out = stt(audio, body.get("mime"), body.get("language_code", "unknown"),
+                  body.get("mode", "transcribe"), bool(body.get("timestamps")))
+        bill.settle(price("stt_second", out["seconds"]), units=round(out["seconds"], 2))
+    out["credits_used"] = bill.charged
+    return out
 
 
 def api_dub(body):
     """Voice translation: speech (any Indian language) -> text -> translated text -> speech."""
     target = body.get("target_language_code", "en-IN")
-    heard = stt(base64.b64decode(body["audio"]), body.get("mime"),
-                body.get("source_language_code", "unknown"))
-    source = heard["language_code"] or "hi-IN"
-    translated = translate(heard["transcript"], source, target)
-    audio = tts(translated, target, body.get("speaker", "shubh"), float(body.get("pace", 1.0)))
+    with Bill(_uid(), "dub_clip_second", amount=price("dub_clip_second", 30) + price("tts_char", 600)) as bill:
+        heard = stt(base64.b64decode(body["audio"]), body.get("mime"), body.get("source_language_code", "unknown"))
+        source = heard["language_code"] or "hi-IN"
+        translated = translate(heard["transcript"], source, target)
+        audio = tts(translated, target, body.get("speaker", "shubh"), float(body.get("pace", 1.0)))
+        bill.settle(price("dub_clip_second", heard["seconds"]) + price("tts_char", len(translated)),
+                    units=round(heard["seconds"], 2))
     return {"source_text": heard["transcript"], "source_language_code": source,
             "translated_text": translated, "target_language_code": target,
-            "audio": b64(audio), "mime": "audio/mpeg"}
+            "audio": b64(audio), "mime": "audio/mpeg", "credits_used": bill.charged}
 
 
 def api_agent(body):
     """One conversational turn: (voice or text) -> Sarvam LLM -> spoken reply."""
     history = body.get("history") or []
-    if body.get("audio"):
-        heard = stt(base64.b64decode(body["audio"]), body.get("mime"))
-        user_text, lang = heard["transcript"], heard["language_code"]
-    else:
-        user_text = (body.get("text") or "").strip()
-        lang = body.get("language_code") or "hi-IN"
-        if not user_text:
-            raise ValueError("Say or type something first.")
-        if body.get("detect_language", True):
-            try:
-                lang = client.text.identify_language(input=user_text).language_code or lang
-            except Exception:
-                pass
-    reply_lang = lang if lang in TTS_LANGS else "hi-IN"
-    lang_name = LANGUAGES.get(reply_lang, ("Hindi",))[0]
-    persona = body.get("system_prompt") or "You are BhashaVoice, a warm and helpful voice assistant."
-    system = (f"{persona}\nYou are speaking out loud. Reply in the user's language ({lang_name}), "
-              "unless the user asks you to speak in another language: then reply only in that "
-              "language, written in its native script. Keep it to 1-3 short sentences, "
-              "plain text only: no markdown, lists or emojis.")
-    messages = [{"role": "system", "content": system}]
-    messages += [m for m in history if m.get("role") in ("user", "assistant")][-20:]
-    messages.append({"role": "user", "content": user_text})
-    r = client.chat.completions(model=CHAT_MODEL, messages=messages, reasoning_effort="low")
-    reply = clean_for_speech(r.choices[0].message.content or "")
-    try:  # speak the reply in whatever language it actually came out in
-        detected = client.text.identify_language(input=reply[:500]).language_code
-        if detected in TTS_LANGS:
-            reply_lang = detected
-    except Exception:
-        pass
-    out = {"user_text": user_text, "reply": reply, "language_code": reply_lang}
-    if body.get("speak", True):  # live-call mode asks for text only and fetches audio per sentence
-        out.update(audio=b64(tts(reply, reply_lang, body.get("speaker", "shubh"))), mime="audio/mpeg")
+    speak = body.get("speak", True)
+    estimate = (price("stt_second", 30) if body.get("audio") else 0) + price("agent_turn") + (price("tts_char", 600) if speak else 0)
+    with Bill(_uid(), "agent_turn", amount=estimate) as bill:
+        seconds = 0
+        if body.get("audio"):
+            heard = stt(base64.b64decode(body["audio"]), body.get("mime"))
+            user_text, lang, seconds = heard["transcript"], heard["language_code"], heard["seconds"]
+        else:
+            user_text = (body.get("text") or "").strip()
+            lang = body.get("language_code") or "hi-IN"
+            if not user_text:
+                raise ValueError("Say or type something first.")
+            if body.get("detect_language", True):
+                try:
+                    lang = client.text.identify_language(input=user_text).language_code or lang
+                except Exception:
+                    pass
+        reply_lang = lang if lang in TTS_LANGS else "hi-IN"
+        lang_name = LANGUAGES.get(reply_lang, ("Hindi",))[0]
+        persona = body.get("system_prompt") or "You are BhashaVoice, a warm and helpful voice assistant."
+        system = (f"{persona}\nYou are speaking out loud. Reply in the user's language ({lang_name}), "
+                  "unless the user asks you to speak in another language: then reply only in that "
+                  "language, written in its native script. Keep it to 1-3 short sentences, "
+                  "plain text only: no markdown, lists or emojis.")
+        messages = [{"role": "system", "content": system}]
+        messages += [m for m in history if m.get("role") in ("user", "assistant")][-20:]
+        messages.append({"role": "user", "content": user_text})
+        r = client.chat.completions(model=CHAT_MODEL, messages=messages, reasoning_effort="low")
+        reply = clean_for_speech(r.choices[0].message.content or "")
+        try:  # speak the reply in whatever language it actually came out in
+            detected = client.text.identify_language(input=reply[:500]).language_code
+            if detected in TTS_LANGS:
+                reply_lang = detected
+        except Exception:
+            pass
+        out = {"user_text": user_text, "reply": reply, "language_code": reply_lang}
+        if speak:  # live-call mode asks for text only and fetches audio per sentence
+            out.update(audio=b64(tts(reply, reply_lang, body.get("speaker", "shubh"))), mime="audio/mpeg")
+        bill.settle((price("stt_second", seconds) if seconds else 0) + price("agent_turn")
+                    + (price("tts_char", len(reply)) if speak else 0))
+    out["credits_used"] = bill.charged
     return out
 
 
@@ -462,16 +530,58 @@ def _safe_name(name, fallback, exts):
     return f"{stem}.{ext}"
 
 
-# ================================================================ long audio (batch STT)
+# ================================================================ background jobs (credits held, then settled)
 AUDIO_TYPES = {"mp3": "audio/mpeg", "wav": "audio/wav", "m4a": "audio/x-m4a", "aac": "audio/aac",
                "ogg": "audio/ogg", "opus": "audio/opus", "flac": "audio/flac", "webm": "audio/webm",
                "mp4": "audio/mp4", "amr": "audio/amr", "wma": "audio/x-ms-wma", "aiff": "audio/aiff"}
 AUDIO_EXTS = list(AUDIO_TYPES)
+MAX_SECONDS = 6 * 3600
+
+
+def _client_seconds(body, refs):
+    """Length the browser measured; if it couldn't, a conservative estimate from the file size."""
+    try:
+        seconds = float(body.get("duration_sec") or 0)
+    except (TypeError, ValueError):
+        seconds = 0
+    if seconds <= 0:
+        seconds = sum(STORE.size(r) for r in refs) / 16000  # ~128 kbps
+    return max(1.0, min(seconds, MAX_SECONDS))
+
+
+def _precheck(amount):
+    user = _user()
+    if user and user["credits"] < amount:
+        raise InsufficientCredits(amount, user["credits"])
+
+
+def _own_job(job_id, kind):
+    user = _user()
+    if not user:
+        return None
+    job = db.one("SELECT * FROM jobs WHERE id = %s", (job_id,))
+    if not job or job["user_id"] != user["id"] or job["kind"] != kind:
+        raise PermissionError("That job does not belong to your account.")
+    return job
+
+
+def _run_job(kind, job_id, name, detail, amount, params, upload):
+    """Hold credits for a new Sarvam job, then upload + start it; refund if that fails."""
+    if _uid():
+        billing.hold_job(_uid(), job_id, kind, name, detail, amount, params)
+    try:
+        upload()
+    except Exception:
+        if _uid():
+            billing.finish_job(job_id, ok=False)
+        raise
 
 
 def api_longstt(body):
     refs = _upload_refs(body)
     name = _safe_name(body.get("filename"), "audio", AUDIO_EXTS)
+    seconds = _client_seconds(body, refs)
+    hold = price("stt_second", seconds)
     params = {"model": STT_MODEL, "mode": body.get("mode") or "transcribe",
               "language_code": body.get("language_code") or "unknown", "with_timestamps": True}
     if body.get("diarization"):
@@ -479,24 +589,31 @@ def api_longstt(body):
         if int(body.get("num_speakers") or 0) > 0:
             params["num_speakers"] = int(body["num_speakers"])
     try:
+        _precheck(hold)
         job = client.speech_to_text_job.initialise(job_parameters=params)
-        url = client.speech_to_text_job.get_upload_links(job_id=job.job_id, files=[name]).upload_urls[name].file_url
-        _push_to(url, refs, AUDIO_TYPES[name.rsplit(".", 1)[1]])
-        client.speech_to_text_job.start(job.job_id)
+
+        def upload():
+            url = client.speech_to_text_job.get_upload_links(job_id=job.job_id, files=[name]).upload_urls[name].file_url
+            _push_to(url, refs, AUDIO_TYPES[name.rsplit(".", 1)[1]])
+            client.speech_to_text_job.start(job.job_id)
+        _run_job("stt", job.job_id, body.get("filename") or name, f"{round(seconds / 60, 1)} min", hold, params, upload)
     finally:
         STORE.delete(refs)
-    return {"job_id": job.job_id, "filename": name}
+    return {"job_id": job.job_id, "filename": name, "credits_held": hold if _uid() else 0}
 
 
 def api_longstt_status(query):
     job_id = query.get("job", "")
     if not re.fullmatch(r"[0-9]{8}_[0-9a-f-]{36}", job_id):
         raise ValueError("Bad job id.")
+    _own_job(job_id, "stt")
     st = client.speech_to_text_job.get_status(job_id)
     out = {"state": st.job_state, "error": st.error_message or None}
     if st.job_state == "Failed" or (st.job_state == "Completed" and not st.successful_files_count):
         details = [d.error_message for d in st.job_details or [] if d.error_message]
         out.update(state="Failed", error=(details or [st.error_message or "Transcription failed."])[0])
+        if _uid():
+            billing.finish_job(job_id, ok=False)
     elif st.job_state == "Completed":
         files = [o.file_name for d in st.job_details or [] for o in d.outputs or []]
         links = client.speech_to_text_job.get_download_links(job_id=job_id, files=files).download_urls
@@ -511,11 +628,15 @@ def api_longstt_status(query):
             speakers += [{"speaker": e.get("speaker_id"), "text": e.get("transcript"),
                           "start": e.get("start_time_seconds"), "end": e.get("end_time_seconds")}
                          for e in ((j.get("diarized_transcript") or {}).get("entries") or [])]
-        out.update(transcript=" ".join(transcript).strip(), segments=segments, speakers=speakers, language_code=lang)
+        seconds = max([s["end"] or 0 for s in segments + speakers] or [0])
+        out.update(transcript=" ".join(transcript).strip(), segments=segments, speakers=speakers,
+                   language_code=lang, seconds=seconds)
+        if _uid() and seconds:
+            billing.finish_job(job_id, ok=True, actual_amount=price("stt_second", seconds), units=round(seconds, 2))
     return out
 
 
-# ================================================================ video dubbing
+# ---------------------------------------------------------------- video dubbing
 DUB_API = "https://api.sarvam.ai/dubbing/"
 DUB_TARGETS = ["hi-IN", "en-IN", "bn-IN", "ta-IN", "te-IN", "mr-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "or-IN", "as-IN"]
 DUB_SOURCES = DUB_TARGETS + ["auto", "kok-IN", "ne-IN", "ur-IN", "ar-SA", "zh-CN", "fr-FR", "de-DE", "es-ES",
@@ -542,156 +663,201 @@ def api_dubjob(body):
     if source not in DUB_SOURCES:
         source = "auto"
     name = _safe_name(body.get("filename"), "video", ["mp4"])
+    seconds = _client_seconds(body, refs)
+    hold = price("video_dub_second", seconds * len(targets))
     kwargs = dict(source_language_code=source, target_language_codes=targets,
                   export_options=["video", "audio", "srt"], job_name=name[:-4],
                   voice_cloning=bool(body.get("voice_cloning")))
+    if not kwargs["voice_cloning"]:  # Sarvam then needs one of the standard (Bulbul v3) voices
+        voice = body.get("voice_id") or "shubh"
+        kwargs["voice_id"] = voice if VOICE_MODEL.get(voice) == "bulbul:v3" else "shubh"
     if int(body.get("num_speakers") or 0) > 0:
         kwargs["num_speakers"] = int(body["num_speakers"])
     try:
+        _precheck(hold)
         job = client.dubbing.create(**kwargs).data
-        _push_to(job.upload_url, refs, "video/mp4")
-        _dub_call("POST", f"jobs/{job.job_id}/start")
+
+        def upload():
+            _push_to(job.upload_url, refs, "video/mp4")
+            _dub_call("POST", f"jobs/{job.job_id}/start")
+        _run_job("dub", job.job_id, body.get("filename") or name, ", ".join(targets), hold,
+                 {**kwargs, "seconds": seconds}, upload)
     finally:
         STORE.delete(refs)
-    return {"job_id": job.job_id, "targets": targets}
+    return {"job_id": job.job_id, "targets": targets, "credits_held": hold if _uid() else 0}
 
 
 def api_dubjob_status(query):
     job_id = query.get("job", "")
     if not re.fullmatch(r"[0-9a-f-]{36}", job_id):
         raise ValueError("Bad job id.")
+    job = _own_job(job_id, "dub")
     live = _dub_call("GET", f"jobs/{job_id}/live-status")
-    exports = {}
+    exports, durations = {}, []
     for e in live.get("exports") or []:
         exports.setdefault(e["target_language"], {"status": e.get("status")})["video"] = e.get("dubbed_video_url")
+        if e.get("duration"):
+            durations.append(float(e["duration"]))
+    failed = live.get("status") == "failed" or bool(live.get("error_message"))
     if live.get("status") == "completed":
         for e in _dub_call("GET", f"jobs/{job_id}/export-status").get("exports") or []:
             slot = exports.setdefault(e["target_language"], {})
             if e.get("status") == "completed" and e.get("download_url"):
                 slot[e["export_type"]] = e["download_url"]
+    if job and (failed or live.get("status") == "completed"):
+        if failed:
+            billing.finish_job(job_id, ok=False)
+        elif durations:
+            n = max(1, len(exports))
+            billing.finish_job(job_id, ok=True, actual_amount=price("video_dub_second", max(durations) * n),
+                               units=round(max(durations) * n, 2))
+        elif exports and all(v.get("video") for v in exports.values()):
+            billing.finish_job(job_id, ok=True)  # no duration reported: keep the reserved amount
     return {"status": live.get("status"), "progress": live.get("progress") or 0,
             "step": live.get("current_step_label"), "error": live.get("error_message"), "exports": exports}
 
 
-# ================================================================ accounts
-# Off unless SESSION_SECRET is set. Passwords: PBKDF2-SHA256. Sessions: signed cookie.
-SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
-SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")
-ACCOUNTS = bool(SESSION_SECRET)
-SESSION_DAYS = 30
-CURRENT_USER = contextvars.ContextVar("user", default=None)
-PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout"}
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+def api_jobs(query):
+    user = _user()
+    if not user:
+        return {"jobs": None}  # single-user mode: the browser keeps its own list
+    rows = db.all_rows("SELECT id, name, detail, status, credits_charged, created_at FROM jobs "
+                       "WHERE user_id = %s AND kind = %s AND NOT hidden ORDER BY created_at DESC LIMIT 30",
+                       (user["id"], query.get("kind", "stt")))
+    return {"jobs": [{"id": r["id"], "name": r["name"], "detail": r["detail"], "status": r["status"],
+                      "credits": r["credits_charged"], "at": int(r["created_at"].timestamp() * 1000)} for r in rows]}
 
 
-def _uid(email):
-    return hmac.new(SESSION_SECRET.encode(), email.lower().encode(), "sha256").hexdigest()[:32]
+def api_hide_job(body):
+    if _user():
+        db.execute("UPDATE jobs SET hidden = true WHERE id = %s AND user_id = %s", (body.get("id"), _uid()))
+    return {"ok": True}
 
 
-def _sign(data):
-    return hmac.new(SESSION_SECRET.encode(), data.encode(), "sha256").hexdigest()
+# ================================================================ accounts, credits, admin
+def _legacy_user(email):
+    """Accounts created before the database lived in Blob storage under an HMAC of the email."""
+    key = hmac_hex(email)
+    raw = STORE.get(f"users/{key}.json")
+    return json.loads(raw) if raw else None
 
 
-def _session_cookie(user, max_age):
-    payload = base64.urlsafe_b64encode(json.dumps(
-        {**user, "exp": int(time.time()) + max_age}).encode()).decode().rstrip("=")
-    secure = "; Secure" if os.environ.get("VERCEL") else ""
-    value = f"{payload}.{_sign(payload)}" if max_age else ""
-    return {"Set-Cookie": f"bv_session={value}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"}
-
-
-def read_session(cookie_header):
-    if not ACCOUNTS or not cookie_header:
-        return None
-    morsel = SimpleCookie(cookie_header).get("bv_session")
-    if not morsel or "." not in morsel.value:
-        return None
-    payload, sig = morsel.value.rsplit(".", 1)
-    if not hmac.compare_digest(sig, _sign(payload)):
-        return None
-    try:
-        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    except Exception:
-        return None
-    return data if data.get("exp", 0) > time.time() else None
-
-
-def _pw_hash(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200_000).hex()
-
-
-def _start_session(user):
-    return ({"user": user}, _session_cookie(user, SESSION_DAYS * 86400))
+def hmac_hex(email):
+    import hmac as _h
+    return _h.new(accounts.SESSION_SECRET.encode(), email.lower().encode(), "sha256").hexdigest()[:32]
 
 
 def api_signup(body):
-    if not ACCOUNTS:
-        raise ValueError("Accounts are not enabled on this server.")
-    email = (body.get("email") or "").strip().lower()
-    name = re.sub(r"\s+", " ", body.get("name") or "").strip()[:40]
-    password = body.get("password") or ""
-    if not EMAIL_RE.match(email):
-        raise ValueError("Enter a valid email address.")
-    if len(password) < 8:
-        raise ValueError("Use a password with at least 8 characters.")
-    if SIGNUP_CODE and not hmac.compare_digest((body.get("code") or "").strip(), SIGNUP_CODE):
-        raise ValueError("That invite code is not valid.")
-    uid = _uid(email)
-    if STORE.get(f"users/{uid}.json"):
-        raise ValueError("An account with this email already exists. Sign in instead.")
-    salt = os.urandom(16)
-    record = {"uid": uid, "email": email, "name": name or email.split("@")[0], "salt": salt.hex(),
-              "hash": _pw_hash(password, salt), "created": int(time.time())}
-    try:
-        STORE.put(f"users/{uid}.json", json.dumps(record).encode())
-    except (FileExistsError, RuntimeError):
-        raise ValueError("An account with this email already exists. Sign in instead.")
-    return _start_session({"uid": uid, "email": email, "name": record["name"]})
+    user = accounts.signup(body, CLIENT_IP.get())
+    return ({"user": accounts.public(user)}, accounts.session_cookie(user))
 
 
 def api_login(body):
-    if not ACCOUNTS:
-        raise ValueError("Accounts are not enabled on this server.")
-    email = (body.get("email") or "").strip().lower()
-    raw = STORE.get(f"users/{_uid(email)}.json") if EMAIL_RE.match(email) else None
-    record = json.loads(raw) if raw else None
-    if not record or not hmac.compare_digest(record["hash"], _pw_hash(body.get("password") or "", bytes.fromhex(record["salt"]))):
-        raise ValueError("Wrong email or password.")
-    return _start_session({"uid": record["uid"], "email": record["email"], "name": record["name"]})
+    user = accounts.login(body, CLIENT_IP.get(), _legacy_user)
+    user["credits"] = billing.refill_if_due(user["id"])
+    return ({"user": accounts.public(user)}, accounts.session_cookie(user))
 
 
-def api_logout(_):
-    return ({"ok": True}, _session_cookie({}, 0))
+def api_logout(body):
+    if body.get("everywhere") and _user():
+        accounts.sign_out_everywhere(_uid())
+    return ({"ok": True}, accounts.session_cookie(None))
 
 
-def api_health(_):
-    """Round-trips a tiny file through storage so a deployment can be checked from a browser."""
-    out = {"storage": "vercel-blob" if STORE.blob else "local", "accounts": ACCOUNTS}
-    key, data = f"health/{uuid.uuid4().hex}", b"ok"
-    try:
-        ref = STORE.put(key, data)
-        out["read_back"] = STORE.get(key) == data
-        out["size"] = STORE.size(ref)
-        STORE.delete([ref])
-        out["deleted"] = STORE.get(key) is None
-        out["ok"] = out["read_back"] and out["size"] == 2
-    except Exception as e:
-        out.update(ok=False, error=str(e)[:300])
-    return out
+def _pricing():
+    return {"prices": billing.PRICES, "plans": billing.PLANS, "period_days": billing.PERIOD.days}
 
 
 def api_me(_):
-    return {"accounts": ACCOUNTS, "signup_code": bool(SIGNUP_CODE), "user": CURRENT_USER.get()}
+    return {"accounts": ACCOUNTS, "database": db.ENABLED, "signup_code": bool(accounts.SIGNUP_CODE),
+            "user": accounts.public(_user()), **_pricing()}
 
 
+KIND_LABEL = {"grant": "Credits added", "usage": "Used", "refund": "Refund", "adjust": "Adjusted to actual use",
+              "admin": "Added by admin"}
+
+
+def api_usage(query):
+    user = _user()
+    if not user:
+        return {"user": None, **_pricing(), "ledger": []}
+    rows = db.all_rows("SELECT delta, balance_after, kind, feature, units, note, created_at FROM credit_ledger "
+                       "WHERE user_id = %s ORDER BY id DESC LIMIT %s", (user["id"], min(int(query.get("limit", 100)), 500)))
+    used = db.one("SELECT coalesce(-sum(delta), 0) AS used FROM credit_ledger WHERE user_id = %s "
+                  "AND kind IN ('usage','adjust','refund') AND created_at > %s", (user["id"], user["period_start"]))
+    return {"user": accounts.public(user), "used_this_period": int(used["used"]), **_pricing(),
+            "ledger": [{"delta": r["delta"], "balance": r["balance_after"], "kind": KIND_LABEL.get(r["kind"], r["kind"]),
+                        "feature": (billing.PRICES.get(r["feature"]) or {}).get("label") or
+                                   {"stt_job": "Long audio transcription", "dub_job": "Video dubbing"}.get(r["feature"], r["feature"]),
+                        "units": float(r["units"]) if r["units"] is not None else None, "note": r["note"],
+                        "at": int(r["created_at"].timestamp() * 1000)} for r in rows]}
+
+
+def _admin():
+    user = _user()
+    if not user or not user["is_admin"]:
+        raise PermissionError("Admins only.")
+
+
+def api_admin_users(query):
+    _admin()
+    return {"users": [{"id": str(u["id"]), "email": u["email"], "name": u["name"], "plan": u["plan"],
+                       "credits": u["credits"], "used": int(u["used_this_period"]), "is_admin": u["is_admin"],
+                       "disabled": u["disabled"], "created_at": int(u["created_at"].timestamp() * 1000),
+                       "last_login_at": int(u["last_login_at"].timestamp() * 1000) if u["last_login_at"] else None}
+                      for u in accounts.admin_users(query.get("q", ""))]}
+
+
+def api_admin_update(body):
+    _admin()
+    try:
+        target = uuid.UUID(body.get("user_id") or "")
+    except ValueError:
+        raise ValueError("Bad user id.")
+    if body.get("credits"):
+        amount = int(body["credits"])
+        if not -10_000_000 <= amount <= 10_000_000:
+            raise ValueError("That amount is out of range.")
+        billing.change(target, amount, "admin", note=(body.get("note") or "Admin adjustment")[:200], guard=False)
+    if body.get("plan"):
+        accounts.admin_set_plan(target, body["plan"])
+    if "disabled" in body:
+        accounts.admin_set_disabled(target, bool(body["disabled"]))
+    return {"ok": True}
+
+
+def api_health(_):
+    """Round-trips a tiny file through storage and pings the database."""
+    out = {"storage": "vercel-blob" if STORE.blob else "local", "accounts": ACCOUNTS, "database": db.ENABLED}
+    key, data = f"health/{uuid.uuid4().hex}", b"ok"
+    try:
+        ref = STORE.put(key, data)
+        out["storage_ok"] = STORE.get(key) == data and STORE.size(ref) == 2
+        STORE.delete([ref])
+    except Exception as e:
+        out.update(storage_ok=False, storage_error=str(e)[:200])
+    if db.ENABLED:
+        try:
+            t = time.time()
+            db.one("SELECT 1")
+            out.update(database_ok=True, database_ms=round((time.time() - t) * 1000))
+        except Exception as e:
+            out.update(database_ok=False, database_error=type(e).__name__)
+    out["ok"] = out["storage_ok"] and out.get("database_ok", not ACCOUNTS)
+    return out
+
+
+# ================================================================ routing
+CLIENT_IP = contextvars.ContextVar("ip", default="")
+PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
-          "/api/signup": api_signup, "/api/login": api_login, "/api/logout": api_logout, "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent}
-
-
-# ---------------------------------------------------------------- HTTP server
+          "/api/signup": api_signup, "/api/login": api_login, "/api/logout": api_logout,
+          "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
+          "/api/adminupdate": api_admin_update}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
-              "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status}
+              "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
+              "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -714,27 +880,49 @@ class Handler(BaseHTTPRequestHandler):
     def _query(self):
         return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
 
-    def _run(self, fn, arg):
+    def _ip(self):
+        fwd = self.headers.get("X-Forwarded-For") or self.headers.get("X-Real-IP") or ""
+        return fwd.split(",")[0].strip() or self.client_address[0]
+
+    def _run(self, fn, arg, method):
         route = self._route()
-        token = CURRENT_USER.set(read_session(self.headers.get("Cookie")))
+        ip_token, user_token = CLIENT_IP.set(self._ip()), CURRENT_USER.set(None)
         try:
-            if ACCOUNTS and route not in PUBLIC_ROUTES and not CURRENT_USER.get():
+            if ACCOUNTS and not db.ENABLED and route not in ("/api/meta", "/api/me", "/api/health"):
+                return self._send(503, {"error": "The database is not connected yet. Add DATABASE_URL (Neon) and redeploy."})
+            user = accounts.current_user(self.headers.get("Cookie")) if ACCOUNTS else None
+            CURRENT_USER.set(user)
+            if ACCOUNTS and route not in PUBLIC_ROUTES and not user:
                 return self._send(401, {"error": "Please sign in to continue.", "auth": True})
+            if user and method == "POST":
+                limit = (900, "up") if route == "/api/upload" else (120, "rq")
+                if not accounts.allow(f"{limit[1]}:{user['id']}", limit[0], 60):
+                    return self._send(429, {"error": "Too many requests. Please slow down for a minute."})
             result = fn(arg() if callable(arg) else arg)
-            payload, headers = result if isinstance(result, tuple) else (result, None)
+            payload, headers = result if isinstance(result, tuple) else (result, {})
+            headers = dict(headers or {})
+            if user:
+                bal = db.one("SELECT credits FROM users WHERE id = %s", (user["id"],))
+                if bal:
+                    headers["X-Credits"] = str(bal["credits"])
             self._send(200, payload, headers=headers)
+        except InsufficientCredits as e:
+            self._send(402, {"error": str(e), "credits": True, "needed": e.needed, "balance": e.balance})
+        except accounts.AuthError as e:
+            self._send(400, {"error": str(e)})
         except (ValueError, PermissionError) as e:
             self._send(403 if isinstance(e, PermissionError) else 400, {"error": str(e)})
         except Exception as e:  # surface Sarvam API errors to the UI
             self._send(*self._error(e))
         finally:
-            CURRENT_USER.reset(token)
+            CURRENT_USER.reset(user_token)
+            CLIENT_IP.reset(ip_token)
 
     def do_GET(self):
         fn = GET_ROUTES.get(self._route())
         if not fn:
             return self._send(404, {"error": "Not found"})
-        self._run(fn, self._query)
+        self._run(fn, self._query, "GET")
 
     def do_POST(self):
         route = self._route()
@@ -742,11 +930,11 @@ class Handler(BaseHTTPRequestHandler):
         if length > 30 * 1024 * 1024:
             return self._send(413, {"error": "Request too large."})
         if route == "/api/upload":
-            return self._run(lambda data: api_upload(self._query(), data), lambda: self.rfile.read(length))
+            return self._run(lambda data: api_upload(self._query(), data), lambda: self.rfile.read(length), "POST")
         fn = ROUTES.get(route)
         if not fn:
             return self._send(404, {"error": "Not found"})
-        self._run(fn, lambda: json.loads(self.rfile.read(length) or b"{}"))
+        self._run(fn, lambda: json.loads(self.rfile.read(length) or b"{}"), "POST")
 
     @staticmethod
     def _error(e):
@@ -756,7 +944,9 @@ class Handler(BaseHTTPRequestHandler):
             err = detail.get("error") or {}
             reasons = err.get("failure_reasons") or []
             detail = " ".join([err.get("message") or ""] + reasons).strip() or json.dumps(detail)
-        return (status if 400 <= status < 600 else 500, {"error": str(detail or e)})
+        if not detail:
+            print("error:", repr(e))
+        return (status if 400 <= status < 600 else 500, {"error": str(detail or e) or "Something went wrong."})
 
     def log_message(self, fmt, *args):
         print(f"[{self.log_date_time_string()}] {fmt % args}")

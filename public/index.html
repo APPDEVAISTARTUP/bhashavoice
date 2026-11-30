@@ -22,6 +22,7 @@
   --font:"Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -255,6 +256,35 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .auth-switch{margin-top:16px;font-size:14px;color:var(--muted)}
 .auth-switch button{all:unset;cursor:pointer;color:var(--brand);font-weight:700}
 @media (max-width:900px){.auth{grid-template-columns:1fr}.auth-art{display:none}}
+.credit-pill{cursor:pointer;border:1px solid var(--brand-line);background:var(--brand-soft);color:var(--ink)}
+.credit-pill svg{color:var(--brand)}
+.credit-pill.low{border-color:#f5b4b4;background:#fdecec}
+.cost{font-weight:600;opacity:.8;font-size:.85em;margin-left:2px}
+.bill-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-bottom:16px}
+.bill-card{padding:22px}
+.bill-card h3{margin:0 0 4px;font-size:15px;color:var(--muted);font-weight:600}
+.big-num{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.big-num small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2))}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.plan{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.plan.current{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,106,26,.12)}
+.plan b{font-size:16px}.plan .price{font-size:24px;font-weight:800;letter-spacing:-.02em}.plan .price small{font-size:13px;color:var(--muted);font-weight:600}
+.plan span{color:var(--muted);font-size:13.5px}
+.plan .btn{margin-top:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .plus{color:var(--ok);font-weight:700}.tbl .minus{color:var(--ink);font-weight:700}
+.tbl-wrap{overflow-x:auto}
+.admin-acts{display:flex;gap:6px;flex-wrap:wrap}
+.admin-acts select{height:34px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);padding:0 8px;font-weight:600}
+@media (max-width:1100px){.plans{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.bill-grid{grid-template-columns:1fr}}
+@media (max-width:560px){.plans{grid-template-columns:1fr}}
 .consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:14px}
 .consent input{margin-top:3px;accent-color:var(--brand)}
 .foot-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
@@ -423,7 +453,9 @@ pre.code .k{color:#ff9a5c}
     <button data-go="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>Voice Agent</button>
     <div class="nav-sep">Workspace</div>
     <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="count" id="hist-count">0</span></button>
+    <button data-go="usage" data-needs-account hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Billing &amp; Usage</button>
     <button data-go="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>API</button>
+    <button data-go="admin" data-needs-admin hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></svg>Admin</button>
   </nav>
   <div class="promo">
     <svg width="58" height="34" viewBox="0 0 58 34" aria-hidden="true"><g stroke="url(#lg)" stroke-width="3" stroke-linecap="round"><path d="M3 14v6M9 9v16M15 3v28M21 8v18M27 12v10M33 6v22M39 11v12M45 14v6M51 16v2"/></g></svg>
@@ -452,7 +484,8 @@ pre.code .k{color:#ff9a5c}
       <button data-go="api">Developers</button>
     </nav>
     <div class="top-right">
-      <span class="pill hide-sm"><span class="dot"></span>All systems live</span>
+      <span class="pill hide-sm" id="live-pill"><span class="dot"></span>All systems live</span>
+      <button class="pill credit-pill" id="credit-pill" data-go="usage" hidden title="Credits left"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="credit-num">–</span><span class="hide-sm">credits</span></button>
       <div id="user-slot" hidden></div>
       <button class="btn btn-brand btn-pill" data-go="tts" style="padding:9px 16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Create</button>
     </div>
@@ -520,7 +553,7 @@ pre.code .k{color:#ff9a5c}
             <div class="grid2 field">
               <div><label class="lbl" for="clone-ref">What is said in the recording <span style="color:var(--faint);font-weight:500">(optional, improves accuracy)</span></label>
                 <input class="txt" id="clone-ref" placeholder="Transcript of your reference clip"></div>
-              <div><label class="lbl" for="clone-name">Save to My Voices <span style="color:var(--faint);font-weight:500">(needs 5+ seconds of speech)</span></label>
+              <div><label class="lbl" for="clone-name">Save to My Voices <span style="color:var(--faint);font-weight:500" id="save-voice-note">(needs 5+ seconds of speech)</span></label>
                 <div class="inline"><input class="txt" id="clone-name" maxlength="60" placeholder="e.g. My narration voice"><button class="btn btn-ghost" id="clone-save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Save</button></div></div>
             </div>
             <label class="consent"><input type="checkbox" id="clone-ok"> This is my own voice, or I have permission from the speaker to clone it.</label>
@@ -575,6 +608,8 @@ pre.code .k{color:#ff9a5c}
             <div class="field"><label class="lbl">Dub into <span style="color:var(--faint);font-weight:500">(up to 5 languages)</span></label><div class="lang-pick" id="vdub-tgts"></div></div>
             <div class="foot-row">
               <label class="check"><input type="checkbox" id="vdub-clone" checked> Keep the original speakers' voices</label>
+              <div class="select-wrap" id="vdub-voice-wrap" hidden style="width:200px"><select class="ctl" id="vdub-voice" title="Voice for the dub"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
+              <span class="note" id="vdub-cost"></span>
               <button class="btn btn-brand" id="vdub-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>Dub video</button>
             </div>
             <div class="progress" id="vdub-prog" hidden><div class="row"><span class="ptitle"></span><span class="pnum"></span></div><div class="bar"><i></i></div></div>
@@ -623,7 +658,7 @@ pre.code .k{color:#ff9a5c}
               <div><label class="lbl" for="lstt-mode">Output</label><div class="select-wrap"><select class="ctl" id="lstt-mode"><option value="transcribe">Transcript (native script)</option><option value="translate">Translate to English</option><option value="translit">Roman script</option><option value="codemix">Code-mixed (Hinglish)</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
               <div><label class="lbl" for="lstt-spk">Speaker labels</label><div class="select-wrap"><select class="ctl" id="lstt-spk"><option value="-1">Off</option><option value="0" selected>Detect speakers</option><option value="2">2 speakers</option><option value="3">3 speakers</option><option value="4">4 speakers</option><option value="5">5+ speakers</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
             </div>
-            <div class="foot-row"><span class="note">Runs in the background, so you can leave and come back later.</span><button class="btn btn-brand" id="lstt-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5"/></svg>Transcribe file</button></div>
+            <div class="foot-row"><span class="note" id="lstt-cost">Runs in the background, so you can leave and come back later.</span><button class="btn btn-brand" id="lstt-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5"/></svg>Transcribe file</button></div>
             <div class="progress" id="lstt-prog" hidden><div class="row"><span class="ptitle"></span><span class="pnum"></span></div><div class="bar"><i></i></div></div>
             <div class="out" id="lstt-out">
               <div class="out-head"><span class="tag" id="lstt-tag"></span>
@@ -704,6 +739,24 @@ pre.code .k{color:#ff9a5c}
   </section>
 
   <!-- ============ API ============ -->
+  <section class="view" id="view-usage">
+    <div class="page-head"><div><h1>Billing &amp; Usage</h1><p>Every action spends credits. Failed requests are refunded automatically.</p></div></div>
+    <div class="bill-grid">
+      <div class="card bill-card" id="bill-balance"></div>
+      <div class="card bill-card"><h3>What things cost</h3><div class="tbl-wrap"><table class="tbl" id="bill-prices"></table></div></div>
+    </div>
+    <div class="sec-head" style="margin-top:6px"><h2>Plans</h2></div>
+    <div class="plans" id="bill-plans"></div>
+    <div class="sec-head"><h2>History</h2></div>
+    <div class="card"><div class="tbl-wrap"><table class="tbl" id="bill-ledger"></table></div></div>
+  </section>
+
+  <section class="view" id="view-admin">
+    <div class="page-head"><div><h1>Admin</h1><p>Users, plans and credits. Changes take effect immediately.</p></div>
+      <div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div>
+    <div class="card"><div class="tbl-wrap"><table class="tbl" id="admin-users"></table></div></div>
+  </section>
+
   <section class="view" id="view-api">
     <div class="page-head"><div><h1>Developers</h1><p>Every feature in the studio is a simple JSON endpoint. Audio is sent and returned as base64.</p></div></div>
     <div class="api-grid" id="api-grid"></div>
@@ -765,9 +818,24 @@ function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className="toast
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({error:"Server error ("+r.status+")"}));
+  const c=r.headers.get("X-Credits"); if(c!==null) setCredits(+c);
   if(r.status===401&&j.auth){showAuth();throw new Error(j.error)}
+  if(r.status===402&&j.credits){setCredits(j.balance);throw Object.assign(new Error(j.error),{credits:true})}
   if(!r.ok) throw new Error(j.error||"Request failed"); return j;
 }
+/* ---------- credits ---------- */
+let PRICING={prices:{},plans:{}};
+const fmtN=n=>Math.round(n).toLocaleString("en-IN");
+function cost(key,units=1){const p=PRICING.prices[key];return p?Math.max(1,Math.ceil(p.credits*units)):0}
+function setCredits(n){
+  if(!USER||n==null||isNaN(n)) return; USER.credits=n;
+  $("#credit-num").textContent=fmtN(n);
+  $("#credit-pill").classList.toggle("low",n<Math.min(1000,(USER.monthly_credits||10000)*.05));
+  if($("#view-usage").classList.contains("active")) renderUsage();
+}
+function costLabel(btn,label,n){if(!btn._label)btn._label=btn.innerHTML;btn.innerHTML=btn._label+(USER&&n?`<span class="cost">· ${fmtN(n)} credits</span>`:"")}
+function mediaSeconds(file){return new Promise(res=>{const el=document.createElement(file.type.startsWith("video")?"video":"audio");el.preload="metadata";const url=URL.createObjectURL(file);
+  const done=v=>{URL.revokeObjectURL(url);res(v)};el.onloadedmetadata=()=>done(isFinite(el.duration)?el.duration:0);el.onerror=()=>done(0);setTimeout(()=>done(0),8000);el.src=url})}
 /* Large files go up in 4 MB chunks (Vercel caps request bodies at 4.5 MB), 3 at a time. */
 async function uploadFile(file,onProgress){
   const CH=4*1024*1024, n=Math.max(1,Math.ceil(file.size/CH)), refs=new Array(n); let u="", done=0;
@@ -796,16 +864,19 @@ function fileDrop(drop,input,label,onFile){
   drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("dragover");set(e.dataTransfer.files[0])});
 }
 /* Background jobs (long transcription, video dubbing) are remembered per user in localStorage. */
-const Jobs={key:k=>`bv-jobs-${k}-${USER?.uid||"local"}`,
-  list(k){try{return JSON.parse(localStorage.getItem(this.key(k))||"[]")}catch(e){return []}},
+/* Background jobs: kept on the server per account; in single-user mode the browser keeps the list. */
+const Jobs={key:k=>`bv-jobs-${k}-local`,
+  local(k){try{return JSON.parse(localStorage.getItem(this.key(k))||"[]")}catch(e){return []}},
   save(k,arr){try{localStorage.setItem(this.key(k),JSON.stringify(arr.slice(0,20)))}catch(e){}},
-  add(k,job){this.save(k,[job,...this.list(k).filter(j=>j.id!==job.id)])},
-  remove(k,id){this.save(k,this.list(k).filter(j=>j.id!==id))}};
-function renderJobs(k,el,onOpen,activeId){
-  const list=Jobs.list(k);
+  async list(k){if(USER){try{return (await api("/api/jobs?kind="+k)).jobs||[]}catch(e){return []}}return this.local(k)},
+  add(k,job){if(!USER)this.save(k,[job,...this.local(k).filter(j=>j.id!==job.id)])},
+  async remove(k,id){if(USER)await api("/api/hidejob",{id}).catch(()=>{});else this.save(k,this.local(k).filter(j=>j.id!==id))}};
+const JOB_STATUS={running:"In progress",done:"Completed",failed:"Failed"};
+async function renderJobs(k,el,onOpen,activeId){
+  const list=(await Jobs.list(k)).map(j=>({...j,detail:[j.detail,JOB_STATUS[j.status],j.credits?fmtN(j.credits)+" credits":""].filter(Boolean).join(" · ")}));
   el.innerHTML=list.length?`<h5>Recent</h5>`+list.map(j=>`<div class="job"><span class="kind" style="width:36px;height:36px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center">${k==="dub"?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'}</span><div class="info"><b>${esc(j.name)}</b><span>${esc(j.detail||"")} · ${new Date(j.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div><button class="chip-btn" data-open="${esc(j.id)}" ${j.id===activeId?"disabled":""}>${j.id===activeId?"Open":"View"}</button><button class="chip-btn" data-rm="${esc(j.id)}" title="Remove from list">×</button></div>`).join(""):"";
   el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>onOpen(list.find(j=>j.id===b.dataset.open)));
-  el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{Jobs.remove(k,b.dataset.rm);renderJobs(k,el,onOpen,activeId)});
+  el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{await Jobs.remove(k,b.dataset.rm);renderJobs(k,el,onOpen,activeId)});
 }
 function initSegs(){
   document.querySelectorAll(".seg-ctl").forEach(ctl=>ctl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
@@ -815,7 +886,7 @@ function initSegs(){
 }
 const b64ToBytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const blobToB64=b=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.readAsDataURL(b)});
-async function busy(btn,label,fn){const old=btn.innerHTML;btn.disabled=true;btn.innerHTML=`<span class="spin"></span>${label}`;try{await fn()}catch(e){toast(e.message,true)}finally{btn.disabled=false;btn.innerHTML=old}}
+async function busy(btn,label,fn){const old=btn.innerHTML;btn.disabled=true;btn.innerHTML=`<span class="spin"></span>${label}`;try{await fn()}catch(e){toast(e.message,true);if(e.credits)setTimeout(()=>go("usage"),1200)}finally{btn.disabled=false;btn.innerHTML=old}}
 const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")};
 
 /* ---------- navigation ---------- */
@@ -830,6 +901,8 @@ function go(target){
   if(TAB_VIEWS.includes(target)) requestAnimationFrame(()=>$("#studio-anchor").scrollIntoView({behavior:"smooth",block:"start"}));
   else window.scrollTo({top:0,behavior:"smooth"});
   if(view==="history") renderHistory();
+  if(view==="usage") renderUsage();
+  if(view==="admin") renderAdmin();
   try{localStorage.setItem("bv-view",target)}catch(e){}
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
@@ -1008,6 +1081,7 @@ function initTTS(){
   $("#try-sample").onclick=()=>{ta.value=SAMPLES[sel.value];cnt()};
   updateFlag(); selectVoiceId("simran_hi_narration");
   $("#tts-go").onclick=e=>{const b=e.currentTarget;busy(b,"Generating…",()=>generateTTS(b))};
+  const ttsCost=()=>costLabel($("#tts-go"),"",cost("tts_char",ta.value.trim().length)); ta.addEventListener("input",ttsCost); $("#try-sample").addEventListener("click",ttsCost); ttsCost();
   $("#tts-share").onclick=async()=>{
     if(!tts.blob) return; const file=new File([tts.blob],"bhashavoice.mp3",{type:"audio/mpeg"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"BhashaVoice audio"})}catch(e){}}
@@ -1079,7 +1153,7 @@ function initClone(){
   const pl=makePlayer($("#clone-player")); let ref=null;
   recorder($("#clone-drop"),{title:"Record or upload a reference voice",hint:"5–30 seconds of clear speech, one speaker, no music",max:30},b=>ref=b);
   const sel=$("#clone-lang"); META.tts_languages.forEach(c=>sel.add(new Option(`${LANG[c].name} (${LANG[c].native})`,c)));
-  const ta=$("#clone-text"); ta.oninput=()=>$("#clone-count").textContent=`${ta.value.length.toLocaleString()} / 1,500`;
+  const ta=$("#clone-text"); ta.oninput=()=>{$("#clone-count").textContent=`${ta.value.length.toLocaleString()} / 1,500`;costLabel($("#clone-go"),"",cost("clone_char",ta.value.trim().length))};
   renderMyVoices(); loadMyVoices();
   $("#clone-save").onclick=e=>busy(e.currentTarget,"Saving…",async()=>{
     if(!ref) throw new Error("Record or upload at least 5 seconds of speech first.");
@@ -1160,7 +1234,9 @@ function initSTT(){
 const SPK_COLORS=["#ff6a1a","#2f7bed","#0ea371","#9b51e0","#e0457b","#d9822b","#0fa5b5","#14151a"];
 function initLongSTT(){
   let file=null, poll=null, active=null;
-  fileDrop($("#lstt-drop"),$("#lstt-file"),$("#lstt-label"),f=>file=f);
+  let seconds=0;
+  fileDrop($("#lstt-drop"),$("#lstt-file"),$("#lstt-label"),async f=>{file=f;seconds=await mediaSeconds(f);
+    $("#lstt-cost").textContent=seconds?`${fmt(seconds)} long${USER?` · about ${fmtN(cost("stt_second",seconds))} credits, settled to the exact length when done`:""}`:"Runs in the background, so you can leave and come back later."});
   const sel=$("#lstt-lang"); sel.add(new Option("Auto-detect","unknown")); META.languages.forEach(l=>sel.add(new Option(`${l.name} (${l.native})`,l.code)));
   const prog=$("#lstt-prog"), jobsEl=$("#lstt-jobs");
   const refreshJobs=()=>renderJobs("stt",jobsEl,open,active);
@@ -1195,11 +1271,12 @@ function initLongSTT(){
   $("#lstt-go").onclick=e=>busy(e.currentTarget,"Starting…",async()=>{
     if(!file) throw new Error("Choose an audio or video file first.");
     if(file.size>300*1024*1024) throw new Error("Files can be at most 300 MB.");
+    if(USER&&seconds&&cost("stt_second",seconds)>USER.credits) throw new Error(`This file needs about ${fmtN(cost("stt_second",seconds))} credits and you have ${fmtN(USER.credits)}.`);
     clearTimeout(poll); active=null; $("#lstt-out").classList.remove("show");
     const up=await uploadFile(file,f=>setProgress(prog,`Uploading ${file.name}`,f));
     setProgress(prog,"Sending to Sarvam…",null,"");
     const spk=+$("#lstt-spk").value;
-    const r=await api("/api/longstt",{...up,filename:file.name,language_code:sel.value,mode:$("#lstt-mode").value,diarization:spk>=0,num_speakers:Math.max(0,spk)});
+    const r=await api("/api/longstt",{...up,filename:file.name,duration_sec:seconds,language_code:sel.value,mode:$("#lstt-mode").value,diarization:spk>=0,num_speakers:Math.max(0,spk)});
     const job={id:r.job_id,name:file.name,at:Date.now(),detail:fmtSize(file.size)};
     Jobs.add("stt",job); open(job);
   });
@@ -1212,13 +1289,17 @@ const FOREIGN={"ar-SA":"Arabic","zh-CN":"Chinese","fr-FR":"French","de-DE":"Germ
 const langName=c=>LANG[c==="or-IN"?"od-IN":c]?.name||FOREIGN[c]||c;
 function initVideoDub(){
   let file=null, poll=null, active=null; const picked=new Set(["hi-IN","en-IN"]);
-  fileDrop($("#vdub-drop"),$("#vdub-file"),$("#vdub-label"),f=>file=f);
+  let seconds=0;
+  const vsel=$("#vdub-voice"); META.voices.filter(v=>v.model==="bulbul:v3").forEach(v=>vsel.add(new Option(v.name,v.id))); vsel.value="shubh";
+  $("#vdub-clone").onchange=()=>{$("#vdub-voice-wrap").hidden=$("#vdub-clone").checked};
+  const showCost=()=>{$("#vdub-cost").textContent=USER&&seconds?`≈ ${fmtN(cost("video_dub_second",seconds*Math.max(1,picked.size)))} credits`:""};
+  fileDrop($("#vdub-drop"),$("#vdub-file"),$("#vdub-label"),async f=>{file=f;seconds=await mediaSeconds(f);showCost();if(seconds)$("#vdub-label").textContent+=` · ${fmt(seconds)}`});
   const src=$("#vdub-src"); src.add(new Option("Auto-detect","auto"));
   [...DUB_TARGETS,"kok-IN","ne-IN","ur-IN"].forEach(c=>src.add(new Option(langName(c),c)));
   Object.entries(FOREIGN).forEach(([c,n])=>src.add(new Option(n,c)));
   const pick=$("#vdub-tgts");
   const drawPick=()=>{pick.innerHTML=DUB_TARGETS.map(c=>`<button type="button" class="${picked.has(c)?"on":""}" data-c="${c}">${esc(LANG[c].name)} <small style="opacity:.7">${esc(LANG[c].native)}</small></button>`).join("");
-    pick.querySelectorAll("button").forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(picked.has(c))picked.delete(c);else if(picked.size<5)picked.add(c);else toast("Pick up to 5 languages per video.");drawPick()})};
+    pick.querySelectorAll("button").forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(picked.has(c))picked.delete(c);else if(picked.size<5)picked.add(c);else toast("Pick up to 5 languages per video.");drawPick();if(typeof showCost==="function")showCost()})};
   drawPick();
   const prog=$("#vdub-prog"), out=$("#vdub-out"), jobsEl=$("#vdub-jobs");
   const refreshJobs=()=>renderJobs("dub",jobsEl,open,active);
@@ -1249,10 +1330,11 @@ function initVideoDub(){
     if(!/mp4|quicktime|m4v/.test(file.type)&&!/\.(mp4|m4v|mov)$/i.test(file.name)) throw new Error("Please upload an MP4 video.");
     if(file.size>300*1024*1024) throw new Error("Videos can be at most 300 MB.");
     if(!picked.size) throw new Error("Pick at least one language to dub into.");
+    if(USER&&seconds&&cost("video_dub_second",seconds*picked.size)>USER.credits) throw new Error(`This video needs about ${fmtN(cost("video_dub_second",seconds*picked.size))} credits and you have ${fmtN(USER.credits)}.`);
     clearTimeout(poll); active=null; out.innerHTML="";
     const up=await uploadFile(file,f=>setProgress(prog,`Uploading ${file.name}`,f));
     setProgress(prog,"Sending to Sarvam…",null,"");
-    const r=await api("/api/dubjob",{...up,filename:file.name,source_language_code:src.value,target_language_codes:[...picked],voice_cloning:$("#vdub-clone").checked,num_speakers:+$("#vdub-spk").value});
+    const r=await api("/api/dubjob",{...up,filename:file.name,duration_sec:seconds,source_language_code:src.value,target_language_codes:[...picked],voice_cloning:$("#vdub-clone").checked,voice_id:vsel.value,num_speakers:+$("#vdub-spk").value});
     const job={id:r.job_id,name:file.name,at:Date.now(),detail:r.targets.map(langName).join(", ")};
     Jobs.add("dub",job); open(job);
   });
@@ -1345,6 +1427,41 @@ function initCall(agent){
   return {end};
 }
 
+/* ---------- billing & usage page ---------- */
+async function renderUsage(){
+  if(!USER) return;
+  let d; try{d=await api("/api/usage")}catch(e){toast(e.message,true);return}
+  const u=d.user, pct=Math.min(100,Math.max(0,u.credits/u.monthly_credits*100)), reset=new Date(u.period_end);
+  $("#bill-balance").innerHTML=`<h3>${esc(u.plan_name)} plan · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>/ ${fmtN(u.monthly_credits)} a month</small></div>
+    <div class="meter"><i style="width:${pct}%"></i></div>
+    <span class="note" style="color:var(--muted);font-size:13.5px">${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}</span>`;
+  $("#bill-prices").innerHTML=`<tr><th>Feature</th><th class="num">Credits</th></tr>`+Object.values(d.prices).map(p=>`<tr><td>${esc(p.label)}</td><td class="num">${fmtN(p.credits)} <span style="color:var(--muted)">/ ${esc(p.unit)}</span></td></tr>`).join("");
+  $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div><span>${fmtN(p.monthly_credits)} credits every month</span><span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>
+    ${k===u.plan?`<button class="btn btn-ghost" disabled>Current plan</button>`:`<button class="btn ${p.price_inr?"btn-brand":"btn-ghost"}" disabled title="Online payments are coming soon">${p.price_inr?"Upgrade · coming soon":"—"}</button>`}</div>`).join("");
+  $("#bill-ledger").innerHTML=`<tr><th>When</th><th>What</th><th>Details</th><th class="num">Credits</th><th class="num">Balance</th></tr>`+(d.ledger.length?d.ledger.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(l.feature||"—")}</td><td style="color:var(--muted)">${esc(l.kind)}${l.note?" · "+esc(l.note):""}</td><td class="num ${l.delta>0?"plus":"minus"}">${l.delta>0?"+":""}${fmtN(l.delta)}</td><td class="num">${fmtN(l.balance)}</td></tr>`).join(""):`<tr><td colspan="5" style="color:var(--muted)">Nothing yet.</td></tr>`);
+}
+
+/* ---------- admin page ---------- */
+let adminTimer=null;
+async function renderAdmin(){
+  if(!USER?.is_admin) return;
+  let d; try{d=await api("/api/adminusers?q="+encodeURIComponent($("#admin-q").value))}catch(e){toast(e.message,true);return}
+  const plans=Object.entries(PRICING.plans);
+  $("#admin-users").innerHTML=`<tr><th>User</th><th>Plan</th><th class="num">Credits</th><th class="num">Used (period)</th><th>Joined</th><th>Actions</th></tr>`+d.users.map(u=>`<tr data-id="${u.id}">
+    <td><b>${esc(u.name)}</b>${u.is_admin?' <span class="mtag">ADMIN</span>':""}${u.disabled?' <span class="mtag" style="color:var(--err)">DISABLED</span>':""}<br><span style="color:var(--muted);font-size:12.5px">${esc(u.email)}</span></td>
+    <td><select data-plan>${plans.map(([k,p])=>`<option value="${k}" ${k===u.plan?"selected":""}>${esc(p.name)}</option>`).join("")}</select></td>
+    <td class="num">${fmtN(u.credits)}</td><td class="num">${fmtN(u.used)}</td>
+    <td style="white-space:nowrap;color:var(--muted)">${new Date(u.created_at).toLocaleDateString([], {day:"numeric",month:"short",year:"numeric"})}</td>
+    <td><div class="admin-acts"><button class="chip-btn" data-grant>+ Credits</button><button class="chip-btn" data-toggle>${u.disabled?"Enable":"Disable"}</button></div></td></tr>`).join("");
+  const upd=async(id,body)=>{try{await api("/api/adminupdate",{user_id:id,...body});toast("Saved");renderAdmin()}catch(e){toast(e.message,true)}};
+  $$("#admin-users tr[data-id]").forEach(tr=>{const id=tr.dataset.id, u=d.users.find(x=>x.id===id);
+    tr.querySelector("[data-plan]").onchange=e=>upd(id,{plan:e.target.value});
+    tr.querySelector("[data-grant]").onclick=()=>{const n=prompt(`Credits to add for ${u.email} (use a minus sign to remove):`,"10000");if(n&&+n)upd(id,{credits:+n,note:prompt("Note (optional):","Added by admin")||"Added by admin"})};
+    tr.querySelector("[data-toggle]").onclick=()=>{if(u.id===USER.id)return toast("You can't disable your own account.",true);if(confirm(`${u.disabled?"Enable":"Disable"} ${u.email}?`))upd(id,{disabled:!u.disabled})};
+  });
+}
+$("#admin-q").oninput=()=>{clearTimeout(adminTimer);adminTimer=setTimeout(renderAdmin,300)};
+
 /* ---------- accounts ---------- */
 let USER=null, AUTH={accounts:false};
 function showAuth(mode){
@@ -1372,14 +1489,18 @@ $("#auth-form").onsubmit=async e=>{
 };
 function renderUser(){
   const slot=$("#user-slot"); if(!USER){slot.hidden=true;return}
+  $("#credit-pill").hidden=false; $("#live-pill").hidden=true; setCredits(USER.credits);
+  document.querySelectorAll("[data-needs-account]").forEach(el=>el.hidden=false);
+  document.querySelectorAll("[data-needs-admin]").forEach(el=>el.hidden=!USER.is_admin);
   slot.hidden=false;
   slot.innerHTML=`<button class="user-btn" id="user-btn" type="button">${avatar(USER.name||USER.email,28)}<span class="hide-sm">${esc(USER.name||USER.email)}</span></button>`;
   $("#user-btn").onclick=e=>{
     e.stopPropagation(); const old=document.querySelector(".user-menu"); if(old){old.remove();return}
     const m=document.createElement("div"); m.className="user-menu";
-    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button>`;
+    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="usage">Billing &amp; usage</button><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button><button id="sign-out-all">Sign out on all devices</button>`;
     slot.style.position="relative"; slot.appendChild(m);
     $("#sign-out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location.reload()};
+    $("#sign-out-all").onclick=async()=>{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({everywhere:true})});location.reload()};
     setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}));
   };
 }
@@ -1466,10 +1587,11 @@ $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading de
 /* ---------- boot ---------- */
 (async()=>{
   try{AUTH=await (await fetch("/api/me")).json()}catch(e){AUTH={accounts:false}}
-  USER=AUTH.user||null;
+  USER=AUTH.user||null; PRICING={prices:AUTH.prices||{},plans:AUTH.plans||{}};
+  if(AUTH.accounts&&!AUTH.database){toast("The database is not connected yet: sign-in is unavailable.",true);return}
   if(AUTH.accounts&&!USER){showAuth();return}
   renderUser(); initSegs();
-  DB.open(USER?"bhashavoice-"+USER.uid:"bhashavoice").then(DB.all.bind(DB)).then(items=>{HISTORY=items.sort((a,b)=>b.at-a.at);updateHistCount();if($("#view-history").classList.contains("active"))renderHistory()});
+  DB.open(USER?"bhashavoice-"+USER.id.replace(/-/g,""):"bhashavoice").then(DB.all.bind(DB)).then(items=>{HISTORY=items.sort((a,b)=>b.at-a.at);updateHistCount();if($("#view-history").classList.contains("active"))renderHistory()});
   boot();
 })();
 function boot(){fetch("/api/meta").then(r=>r.json()).then(m=>{

@@ -9,16 +9,40 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 - **Voice Agent**: spoken conversation powered by `sarvam-105b-conversations`, including a hands-free **Live call** mode with interruption
 - **Projects**: everything you generate is kept in the browser (IndexedDB) across reloads
 
-- **Accounts**: email + password sign-in; each user gets their own My Voices, projects and jobs
+- **Accounts**: email + password sign-in with throttling; each user gets their own My Voices, projects and jobs
+- **Credits**: every feature is metered against a per-user balance in Postgres, with plans, monthly refills, automatic refunds on failure, a usage history and an admin page
 
 ## Configuration
 
 | Variable | Needed | What it does |
 |---|---|---|
 | `SARVAM_API_KEY` | yes | Sarvam AI key |
-| `SESSION_SECRET` | for accounts | Turns on sign-in. Any long random string. Without it the app runs in single-user mode. |
+| `SESSION_SECRET` | for accounts | Turns on sign-in and credits. Any long random string. Without it the app runs in single-user mode with no limits. |
+| `DATABASE_URL` | with accounts | Postgres connection string (Neon on Vercel adds it automatically). Tables are created on first use. |
+| `ADMIN_EMAILS` | optional | Comma-separated emails that get the Admin page (grant credits, change plans, disable users) |
 | `SIGNUP_CODE` | optional | If set, new accounts need this invite code |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store used to pass large uploads to Sarvam and to keep accounts. Locally a `data/` folder is used instead. |
+
+## Credits
+
+Prices (`backend/billing.py` → `PRICES`) and plans (`PLANS`) are plain Python dicts; tune them against your Sarvam bill.
+
+| Feature | Credits |
+|---|---|
+| Text to speech | 1 per character |
+| Cloned voice speech | 2 per character |
+| Save a voice | 1,000 |
+| Speech to text (clips and long files) | 5 per second of audio |
+| Voice translate | 10 per second + 1 per spoken character |
+| Voice agent | 20 per reply + speech |
+| Video dubbing | 40 per second per language |
+
+How charging works:
+
+- Quick requests are charged up front and refunded automatically if they fail; STT, voice translate and agent replies are then settled to the real audio length.
+- Long transcriptions and video dubbing reserve credits for the measured file length, then settle to the actual length once the job finishes (exactly once, however often its status is polled).
+- Balances only change through a guarded `UPDATE` plus a `credit_ledger` row in the same transaction, so parallel requests cannot overspend.
+- Each plan refills to its monthly allowance every 30 days (unused credits don't roll over).
 
 ## Run locally
 
