@@ -1,0 +1,32 @@
+# BhashaVoice
+
+AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.ai).
+
+- **Text to Speech**: 259 voices (Bulbul v3 + v4 Flash), 11 languages, speed and pitch control
+- **Voice Cloning**: speak any text in the voice of a 5–30 second reference clip
+- **AI Dubbing**: speech in one Indian language, speech out in another
+- **Speech to Text**: 22 languages, transcript / English translation / Roman script / code-mixed
+- **Voice Agent**: spoken conversation powered by `sarvam-105b-conversations`
+
+## Run locally
+
+```bash
+pip install -r requirements.txt
+echo "SARVAM_API_KEY=your-key" > .env
+python3 server.py
+```
+
+Open http://localhost:8000.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `public/` | The web app (single page) and static assets |
+| `api/index.py` | All API endpoints; runs as a Vercel Python function |
+| `server.py` | Local dev server that serves `public/` and the same API |
+| `hello_sarvam.py` | Minimal Sarvam chat-completion check |
+
+## Deploy
+
+Vercel picks up `vercel.json` automatically. Set `SARVAM_API_KEY` in the project's environment variables.

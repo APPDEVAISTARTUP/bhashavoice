@@ -1,0 +1,35 @@
+"""Local dev server for BhashaVoice.
+
+    pip install -r requirements.txt
+    python3 server.py        # then open http://localhost:8000
+
+Serves the site from public/ and the API from api/index.py (the same code Vercel runs).
+"""
+
+import mimetypes
+import os
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from api.index import VOICES, Handler  # importing loads .env and the Sarvam client
+
+PUBLIC = (Path(__file__).parent / "public").resolve()
+mimetypes.add_type("image/avif", ".avif")
+
+
+class LocalHandler(Handler):
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path.startswith("/api/"):
+            return super().do_GET()
+        f = (PUBLIC / (path.lstrip("/") or "index.html")).resolve()
+        if not f.is_relative_to(PUBLIC) or not f.is_file():
+            f = PUBLIC / "index.html"
+        self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+
+
+if __name__ == "__main__":
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"BhashaVoice running on http://{host}:{port}  ({len(VOICES)} voices loaded)")
+    ThreadingHTTPServer((host, port), LocalHandler).serve_forever()

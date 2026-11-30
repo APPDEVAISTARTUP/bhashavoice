@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BhashaVoice — AI Voice Studio for India</title>
+<meta name="description" content="Generate, clone, dub and transcribe audio in Indian languages with natural AI voices.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6a1a'/%3E%3Cpath d='M7 14v4M11 10v12M16 6v20M21 10v12M25 14v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&family=Noto+Sans+Kannada:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500&family=Noto+Sans+Gurmukhi:wght@400;500&family=Noto+Sans+Oriya:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#ff6a1a; --brand-2:#ff9a3c; --brand-ink:#fff; --brand-soft:#fff2e8; --brand-line:#ffd9bf;
+  --ink:#14151a; --ink-2:#3b3d46; --muted:#6e717c; --faint:#9a9daa;
+  --bg:#f7f7f9; --panel:#ffffff; --line:#ececf1; --line-2:#e2e3ea; --hover:#f4f4f7;
+  --ok:#16a34a; --err:#dc2626;
+  --r-sm:10px; --r:14px; --r-lg:20px;
+  --shadow-sm:0 1px 2px rgba(20,21,26,.05);
+  --shadow:0 1px 2px rgba(20,21,26,.04),0 8px 24px -12px rgba(20,21,26,.12);
+  --shadow-brand:0 8px 20px -8px rgba(255,106,26,.55);
+  --font:"Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{flex-shrink:0}
+a{color:inherit}
+.app{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+
+/* ---------------- sidebar ---------------- */
+.side{background:var(--panel);border-right:1px solid var(--line);padding:22px 16px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 22px;text-decoration:none}
+.brand-name{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.beta{font-size:10.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:999px;padding:1px 8px;letter-spacing:.02em}
+.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:16px 12px 6px}
+.nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-weight:600;font-size:14.5px;color:var(--ink-2);transition:background .15s,color .15s}
+.nav button svg{width:20px;height:20px;color:var(--ink-2)}
+.nav button:hover{background:var(--hover)}
+.nav button.active{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;box-shadow:var(--shadow-brand)}
+.nav button.active svg{color:#fff}
+.nav .count{margin-left:auto;font-size:11.5px;font-weight:700;background:var(--hover);color:var(--muted);border-radius:999px;padding:1px 8px}
+.nav button.active .count{background:rgba(255,255,255,.25);color:#fff}
+.promo{margin-top:auto;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 18px 54px;background:linear-gradient(180deg,#fff,#fffaf5)}
+.promo h4{margin:12px 0 12px;font-size:19px;line-height:1.2;letter-spacing:-.01em;font-weight:800}
+.promo ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.promo li{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:500;color:var(--ink-2)}
+.promo li svg{color:var(--brand)}
+.promo .wave{position:absolute;left:-10px;right:-10px;bottom:-6px;height:60px}
+
+/* ---------------- topbar ---------------- */
+.main{min-width:0;display:flex;flex-direction:column;overflow-x:clip}
+.top{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:16px;padding:14px 32px;background:rgba(247,247,249,.85);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent}
+.top.scrolled{border-bottom-color:var(--line)}
+.menu-btn{display:none;border:1px solid var(--line);background:var(--panel);border-radius:10px;width:40px;height:40px;align-items:center;justify-content:center}
+.topnav{display:flex;gap:4px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow-sm)}
+.topnav button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--ink-2)}
+.topnav button:hover{color:var(--ink)}
+.topnav button.active{background:var(--brand-soft);color:var(--brand)}
+.top-right{display:flex;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13.5px;box-shadow:var(--shadow-sm);white-space:nowrap}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+.content{padding:8px 32px 56px;max-width:1360px;width:100%}
+
+/* ---------------- buttons & inputs ---------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;padding:11px 20px;font-weight:700;font-size:14.5px;transition:transform .1s,box-shadow .15s,background .15s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:18px;height:18px}
+.btn-brand{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;box-shadow:var(--shadow-brand)}
+.btn-brand:hover{box-shadow:0 10px 24px -8px rgba(255,106,26,.7)}
+.btn-ghost{background:var(--panel);border-color:var(--line-2);color:var(--ink)}
+.btn-ghost:hover{background:var(--hover)}
+.btn-pill{border-radius:999px}
+.btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink-2);text-decoration:none}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 7px}
+.select-wrap{position:relative;display:flex;align-items:center}
+.select-wrap>.lead{position:absolute;left:12px;pointer-events:none;display:flex}
+.select-wrap>.chev{position:absolute;right:12px;pointer-events:none;color:var(--muted)}
+select.ctl{appearance:none;-webkit-appearance:none;width:100%;height:46px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);padding:0 36px 0 14px;font-weight:600;font-size:14px;outline:none;text-overflow:ellipsis}
+.select-wrap .lead+select.ctl{padding-left:44px}
+select.ctl:focus,textarea:focus,input.txt:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,106,26,.14)}
+input.txt,textarea.txt{width:100%;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);padding:11px 14px;outline:none;resize:vertical}
+.flag{width:22px;height:15px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.av{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;flex-shrink:0;letter-spacing:-.02em;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+
+/* ---------------- hero ---------------- */
+.hero{position:relative;border-radius:24px;overflow:hidden;min-height:340px;display:flex;align-items:center;margin-bottom:-40px;background:#f3e4d8}
+.hero-art{position:absolute;inset:0}
+.hero-art img{width:100%;height:100%;object-fit:cover;object-position:62% 40%;display:block}
+.hero-art::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(247,247,249,.97) 0%,rgba(247,247,249,.93) 28%,rgba(247,247,249,.55) 46%,rgba(247,247,249,0) 64%);z-index:1}
+.hero-art::after{content:"";position:absolute;inset:auto 0 0 0;height:110px;background:linear-gradient(0deg,var(--bg) 8%,rgba(247,247,249,0));z-index:1}
+.hero-copy{position:relative;z-index:2;padding:36px 0 84px 40px;max-width:600px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--brand);background:var(--panel);border:1px solid var(--brand-line);border-radius:999px;padding:5px 12px 5px 6px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.eyebrow b{background:var(--brand);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px}
+.hero h1{font-size:46px;line-height:1.08;letter-spacing:-.035em;margin:0 0 14px;font-weight:800}
+.hero h1 .hl{background:linear-gradient(90deg,var(--brand),#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:16.5px;color:var(--ink-2);margin:0 0 24px;max-width:470px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ---------------- studio ---------------- */
+.studio-row{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.studio-row>*{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.studio{padding:10px 10px 18px}
+.tabs{display:flex;gap:4px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{all:unset;cursor:pointer;display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:14px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-size:14.5px}
+.tab svg{width:20px;height:20px}
+.tab:hover{background:var(--hover)}
+.tab.active{background:var(--brand-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--brand-line)}
+.tab.active svg{color:var(--brand)}
+.tab .new{font-size:10px;font-weight:800;color:#fff;background:var(--brand);border-radius:999px;padding:1px 7px}
+.panel{display:none;padding:12px 10px 0}
+.panel.active{display:block}
+.editor{position:relative;border:1px solid var(--line-2);border-radius:16px;padding:16px 18px 34px;background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.editor:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,106,26,.12)}
+.editor textarea{width:100%;border:none;outline:none;resize:vertical;min-height:120px;font-size:18px;line-height:1.65;background:transparent;padding:0 130px 0 0}
+.editor .corner{position:absolute;top:12px;right:12px}
+.editor .meta{position:absolute;bottom:10px;right:16px;font-size:12.5px;color:var(--muted);font-weight:500}
+.chip-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--panel);border-radius:10px;padding:6px 11px;font-weight:600;font-size:13px;box-shadow:var(--shadow-sm)}
+.chip-btn:hover{border-color:var(--brand-line);background:var(--brand-soft)}
+.chip-btn svg{width:15px;height:15px;color:var(--brand)}
+.studio{container-type:inline-size;min-width:0}
+.controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
+.controls>div{min-width:0;grid-column:span 2}
+.controls>div:nth-child(n+4){grid-column:span 3}
+@container (min-width:940px){.controls{grid-template-columns:1.3fr 1.3fr 1.3fr .8fr .8fr}.controls>div,.controls>div:nth-child(n+4){grid-column:auto}}
+@container (max-width:560px){.controls{grid-template-columns:1fr 1fr}.controls>div,.controls>div:nth-child(n+4){grid-column:auto}.controls>div:first-child{grid-column:1/-1}}
+.player-row{display:flex;gap:10px;align-items:center}
+.player{flex:1;min-width:0;display:flex;align-items:center;gap:14px;border:1px solid var(--line-2);border-radius:14px;padding:8px 16px 8px 8px;height:60px;background:var(--panel)}
+.play{width:42px;height:42px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;display:grid;place-items:center;flex-shrink:0;box-shadow:var(--shadow-brand)}
+.play:disabled{background:#f1d2bf;box-shadow:none;cursor:not-allowed}
+.play svg{width:18px;height:18px}
+.player canvas{flex:1;min-width:0;height:40px;cursor:pointer}
+.player .time{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gen-btn{height:60px;padding:0 26px;border-radius:14px;font-size:15.5px}
+
+.drop{border:1.5px dashed var(--line-2);border-radius:16px;padding:22px;display:flex;align-items:center;gap:18px;background:#fcfcfd}
+.drop.ready{border-style:solid;border-color:var(--brand-line);background:var(--brand-soft)}
+.mic{width:64px;height:64px;border-radius:50%;border:none;flex-shrink:0;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-brand);transition:transform .15s}
+.mic:hover{transform:scale(1.04)}
+.mic svg{width:26px;height:26px}
+.mic.rec{background:var(--err);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}100%{box-shadow:0 0 0 16px rgba(220,38,38,0)}}
+.drop-body{flex:1;min-width:0}
+.drop-body b{display:block;font-size:15px}
+.drop-body span{color:var(--muted);font-size:13.5px}
+.drop-body audio{width:100%;margin-top:10px;height:36px}
+.file-lbl input{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.field{margin-top:14px}
+.out{margin-top:16px;display:none}
+.out.show{display:block}
+.textbox{border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;font-size:16.5px;line-height:1.6;white-space:pre-wrap;background:#fcfcfd;min-height:56px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:14px}
+.consent input{margin-top:3px;accent-color:var(--brand)}
+.foot-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
+.foot-row .note{margin-right:auto;font-size:12.5px;color:var(--muted)}
+
+/* agent */
+.chat{height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 4px 10px}
+.msg{max-width:80%;padding:11px 14px;border-radius:16px;line-height:1.55;font-size:15px}
+.msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:5px}
+.msg.bot{align-self:flex-start;background:#f6f6f8;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg .mrow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11.5px;color:var(--muted);font-weight:600}
+.msg .mrow button{border:1px solid var(--line-2);background:var(--panel);border-radius:8px;padding:2px 9px;font-size:12px;font-weight:700}
+.chat-empty{margin:auto;text-align:center;color:var(--muted);max-width:340px}
+.chat-empty .big{width:56px;height:56px;border-radius:16px;background:var(--brand-soft);display:grid;place-items:center;margin:0 auto 10px;color:var(--brand)}
+.composer{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.composer input{flex:1;height:48px}
+.composer .mic{width:48px;height:48px}
+.composer .mic svg{width:20px;height:20px}
+
+/* popular voices */
+.pop{padding:20px 18px 12px}
+.pop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pop-head h3{margin:0;font-size:18px;letter-spacing:-.01em}
+.link{all:unset;cursor:pointer;color:var(--brand);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:4px}
+.vrow{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:14px;cursor:pointer;transition:background .15s}
+.vrow:hover{background:var(--hover)}
+.vrow.sel{background:var(--brand-soft)}
+.vrow .info{flex:1;min-width:0}
+.vrow b{font-size:15px;display:flex;align-items:center;gap:8px}
+.vrow .info>span{font-size:13px;color:var(--muted)}
+.trend{font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--brand),var(--brand-2));border-radius:999px;padding:1px 8px}
+.vplay{width:38px;height:38px;border-radius:50%;border:1px solid var(--line-2);background:var(--panel);display:grid;place-items:center;flex-shrink:0}
+.vplay svg{width:14px;height:14px}
+.vplay:hover{border-color:var(--brand);color:var(--brand)}
+.stat-strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:10px;padding-top:12px;text-align:center}
+.stat-strip b{display:block;font-size:18px;letter-spacing:-.02em}
+.stat-strip span{font-size:12px;color:var(--muted);font-weight:500}
+
+/* sections */
+.section{margin-top:30px}
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sec-head h2{margin:0;font-size:19px;letter-spacing:-.015em}
+.sec-head svg{color:var(--brand)}
+.sec-head .link{margin-left:auto}
+.lang-chips{display:flex;gap:8px;flex-wrap:wrap}
+.lchip{border:1px solid var(--line-2);background:var(--panel);border-radius:999px;padding:8px 18px;font-weight:600;font-size:14px;transition:all .15s}
+.lchip:hover{border-color:var(--brand-line)}
+.lchip.active{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;border-color:transparent;box-shadow:var(--shadow-brand)}
+.lchip small{font-weight:500;opacity:.75;margin-left:4px}
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.feat{display:flex;gap:14px;padding:20px;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s}
+.feat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.feat .ic{width:52px;height:52px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex-shrink:0}
+.feat .ic svg{width:26px;height:26px}
+.feat b{display:flex;justify-content:space-between;font-size:16px;margin-bottom:3px;gap:6px}
+.feat span{color:var(--muted);font-size:13.5px}
+
+/* views */
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:12px 0 22px;flex-wrap:wrap}
+.page-head h1{margin:0 0 4px;font-size:30px;letter-spacing:-.03em}
+.page-head p{margin:0;color:var(--muted)}
+.lib-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.lib-tools .search{flex:1;min-width:220px;position:relative}
+.lib-tools .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);width:18px;height:18px}
+.lib-tools .search input{height:46px;padding-left:42px}
+.lib-tools .select-wrap{width:200px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.vcard{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
+.vcard .info{flex:1;min-width:0}
+.vcard b{display:flex;align-items:center;gap:6px;font-size:15px}
+.vcard .info>span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtag{font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--hover);color:var(--muted)}
+.vcard .use{border:1px solid var(--line-2);background:var(--panel);border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px}
+.vcard .use:hover{border-color:var(--brand);color:var(--brand)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .big{width:64px;height:64px;border-radius:18px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin:0 auto 14px}
+.hist{display:grid;gap:12px}
+.hitem{display:flex;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.hitem .kind{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex-shrink:0}
+.hitem .txt{flex:1;min-width:0}
+.hitem .txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.hitem .txt span{font-size:12.5px;color:var(--muted)}
+.hitem audio{width:300px;max-width:40%;height:38px}
+.api-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.api-card{padding:20px}
+.api-card h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:10px}
+.method{font-size:11px;font-weight:800;color:#fff;background:var(--ok);border-radius:6px;padding:2px 7px}
+.method.get{background:#2563eb}
+.api-card p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+pre.code{margin:0;background:#0f1117;color:#e6e6ea;border-radius:12px;padding:14px 16px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;position:relative}
+pre.code .k{color:#ff9a5c}
+.copy{position:absolute;top:8px;right:8px;border:1px solid #2a2d38;background:#1a1d26;color:#cfd1d8;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:700}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(14,15,20,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;backdrop-filter:blur(3px)}
+.modal.open{display:flex}
+.modal .card{width:min(780px,100%);max-height:84vh;display:flex;flex-direction:column;padding:20px}
+.modal .lib-grid{overflow-y:auto;padding:2px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:60;max-width:min(560px,92vw);font-weight:600;font-size:14px;transition:all .25s;pointer-events:none;box-shadow:0 12px 30px -10px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--err)}
+.spin{width:17px;height:17px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+.scrim{display:none}
+
+/* responsive */
+@media (max-width:1240px){
+  .features{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:1100px){
+  .studio-row{grid-template-columns:1fr}
+  .topnav{display:none}
+  .top{justify-content:space-between}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:0;bottom:0;width:280px;z-index:40;transform:translateX(-100%);transition:transform .25s;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .side.open{transform:none}
+  .scrim.open{display:block;position:fixed;inset:0;background:rgba(14,15,20,.35);z-index:35}
+  .menu-btn{display:inline-flex}
+  .top{padding:12px 16px}
+  .content{padding:4px 16px 40px}
+  .hero{min-height:0;margin-bottom:-6px;flex-direction:column;align-items:stretch;background:none;border-radius:0;overflow:visible}
+  .hero-art{position:relative;height:190px;border-radius:18px;overflow:hidden}
+  .hero-art::before{background:linear-gradient(0deg,rgba(0,0,0,.08),rgba(0,0,0,0))}
+  .hero-art::after{display:none}
+  .hero h1{font-size:34px}
+  .hero-copy{padding:20px 0 30px}
+  .api-grid,.grid2,.grid3{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .player-row{flex-wrap:wrap}
+  .player{flex-basis:100%}
+  .gen-btn{flex:1}
+  .features{grid-template-columns:1fr}
+  .editor textarea{padding-right:0;padding-top:34px;font-size:16.5px}
+  .tab{padding:10px 12px}
+  .pill.hide-sm{display:none}
+  .hitem{flex-wrap:wrap}.hitem audio{width:100%;max-width:none}
+  .drop{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="side" id="side">
+  <a class="brand" href="#" data-go="home">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff6a1a"/><stop offset="1" stop-color="#ffab40"/></linearGradient></defs>
+      <g stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"><path d="M5 17v6M10.5 12v16M16 6v28M21.5 11v18M27 15v10M32.5 18v4"/></g>
+    </svg>
+    <div><div class="brand-name">BhashaVoice <span class="beta">Beta</span></div><small>AI Voice Studio for India</small></div>
+  </a>
+  <nav class="nav" id="nav">
+    <button data-go="home" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-go="tts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Text to Speech</button>
+    <button data-go="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z"/></svg>Voice Library<span class="count" id="voice-count">…</span></button>
+    <button data-go="clone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Voice Cloning</button>
+    <button data-go="dub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>AI Dubbing</button>
+    <button data-go="stt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Speech to Text</button>
+    <button data-go="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>Voice Agent</button>
+    <div class="nav-sep">Workspace</div>
+    <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="count" id="hist-count">0</span></button>
+    <button data-go="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>API</button>
+  </nav>
+  <div class="promo">
+    <svg width="58" height="34" viewBox="0 0 58 34" aria-hidden="true"><g stroke="url(#lg)" stroke-width="3" stroke-linecap="round"><path d="M3 14v6M9 9v16M15 3v28M21 8v18M27 12v10M33 6v22M39 11v12M45 14v6M51 16v2"/></g></svg>
+    <h4>Build with<br>Indian Voices</h4>
+    <ul>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>22+ Indian languages</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Natural &amp; human-like</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Instant voice cloning</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Simple REST API</li>
+    </ul>
+    <svg class="wave" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C60 10 110 60 170 34 S260 12 300 30 V60 H0Z" fill="#ffe3cf"/><path d="M0 46 C70 22 120 62 180 40 S265 22 300 38" fill="none" stroke="#ff8a3d" stroke-width="2.5"/></svg>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<!-- ================= MAIN ================= -->
+<div class="main">
+  <header class="top" id="top">
+    <button class="menu-btn" id="menu-btn" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav class="topnav" id="topnav">
+      <button data-go="home" class="active">Home</button>
+      <button data-go="tts">Studio</button>
+      <button data-go="library">Voices</button>
+      <button data-go="dub">Dubbing</button>
+      <button data-go="agent">Agents</button>
+      <button data-go="api">Developers</button>
+    </nav>
+    <div class="top-right">
+      <span class="pill hide-sm"><span class="dot"></span>All systems live</span>
+      <button class="btn btn-brand btn-pill" data-go="tts" style="padding:9px 16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Create</button>
+    </div>
+  </header>
+
+  <main class="content">
+  <!-- ============ HOME / STUDIO ============ -->
+  <section class="view active" id="view-home">
+    <div class="hero" id="hero">
+      <div class="hero-art"><img src="/hero.avif" alt="Red Fort, Taj Mahal, India Gate and Qutub Minar at sunset" fetchpriority="high" decoding="async"></div>
+      <div class="hero-copy">
+        <span class="eyebrow"><b>NEW</b> Instant voice cloning is live</span>
+        <h1>Natural AI Voices<br>for <span class="hl">Bharat</span> <svg width="40" height="28" viewBox="0 0 30 20" style="vertical-align:-2px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.06)" aria-label="Indian flag"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#ff9933"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".8"/><circle cx="15" cy="10" r=".6" fill="#000080"/></svg></h1>
+        <p>Generate, clone, dub and transcribe audio in 22+ Indian languages with studio-quality, human-like AI voices.</p>
+        <div class="hero-cta">
+          <button class="btn btn-brand" id="hero-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Start Generating</button>
+          <button class="btn btn-ghost" id="hero-demo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Hear a Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-row" id="studio-anchor">
+      <div class="card studio">
+        <div class="tabs" role="tablist" id="tabs">
+          <button class="tab active" data-tab="tts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Text to Speech</button>
+          <button class="tab" data-tab="clone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Voice Cloning <span class="new">NEW</span></button>
+          <button class="tab" data-tab="dub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>AI Dubbing</button>
+          <button class="tab" data-tab="stt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Speech to Text</button>
+          <button class="tab" data-tab="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/></svg>Voice Agent</button>
+        </div>
+
+        <!-- TTS -->
+        <div class="panel active" id="panel-tts">
+          <div class="editor">
+            <textarea id="tts-text" maxlength="5000" placeholder="Type or paste text in any Indian language…"></textarea>
+            <div class="corner"><button class="chip-btn" id="try-sample"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Try Sample</button></div>
+            <div class="meta" id="tts-count">0 / 5,000</div>
+          </div>
+          <div class="controls">
+            <div><label class="lbl" for="tts-lang">Language</label>
+              <div class="select-wrap"><span class="lead" id="lang-flag"></span><select class="ctl" id="tts-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="tts-voice">Voice</label>
+              <div class="select-wrap"><span class="lead" id="voice-av"></span><select class="ctl" id="tts-voice"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="tts-style">Style</label>
+              <div class="select-wrap"><span class="lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b3d46" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span><select class="ctl" id="tts-style"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="tts-pace">Speed</label>
+              <div class="select-wrap"><span class="lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b3d46" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M10 2h4"/></svg></span><select class="ctl" id="tts-pace"><option value="0.75">0.75x</option><option value="0.9">0.9x</option><option value="1" selected>1.0x</option><option value="1.1">1.1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="tts-pitch">Pitch</label>
+              <div class="select-wrap"><span class="lead"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b3d46" stroke-width="2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 9h4M10 15h4M16 7h4"/></svg></span><select class="ctl" id="tts-pitch"><option value="-0.2">-20%</option><option value="-0.1">-10%</option><option value="0" selected>0%</option><option value="0.1">+10%</option><option value="0.2">+20%</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+          </div>
+          <div class="player-row">
+            <div class="player" id="tts-player"></div>
+            <a class="icon-btn" id="tts-dl" aria-disabled="true" title="Download MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+            <button class="icon-btn" id="tts-share" aria-disabled="true" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+            <button class="btn btn-brand gen-btn" id="tts-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Generate Voice</button>
+          </div>
+        </div>
+
+        <!-- CLONE -->
+        <div class="panel" id="panel-clone">
+          <div class="drop" id="clone-drop"></div>
+          <div class="grid2 field">
+            <div><label class="lbl" for="clone-lang">Language to speak</label>
+              <div class="select-wrap"><select class="ctl" id="clone-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="clone-ref">What is said in the recording <span style="color:var(--faint);font-weight:500">(optional, improves accuracy)</span></label>
+              <input class="txt" id="clone-ref" placeholder="Transcript of your reference clip"></div>
+          </div>
+          <div class="field"><label class="lbl" for="clone-text">Text for your cloned voice</label>
+            <div class="editor" style="padding-bottom:30px"><textarea id="clone-text" maxlength="1500" style="min-height:90px;padding-right:0" placeholder="नमस्ते! यह मेरी अपनी आवाज़ में बना AI वॉइस है।"></textarea><div class="meta" id="clone-count">0 / 1,500</div></div></div>
+          <label class="consent"><input type="checkbox" id="clone-ok"> This is my own voice, or I have permission from the speaker to clone it.</label>
+          <div class="player-row" style="margin-top:16px">
+            <div class="player" id="clone-player"></div>
+            <a class="icon-btn" id="clone-dl" aria-disabled="true" title="Download MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+            <button class="btn btn-brand gen-btn" id="clone-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Clone &amp; Speak</button>
+          </div>
+        </div>
+
+        <!-- DUB -->
+        <div class="panel" id="panel-dub">
+          <div class="drop" id="dub-drop"></div>
+          <div class="grid3 field">
+            <div><label class="lbl" for="dub-src">From</label>
+              <div class="select-wrap"><select class="ctl" id="dub-src"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="dub-tgt">To</label>
+              <div class="select-wrap"><select class="ctl" id="dub-tgt"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="dub-voice">Voice</label>
+              <div class="select-wrap"><select class="ctl" id="dub-voice"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+          </div>
+          <div class="out" id="dub-out">
+            <div class="grid2">
+              <div><span class="tag" id="dub-src-tag">Original</span><div class="textbox" id="dub-src-text"></div></div>
+              <div><span class="tag" id="dub-tgt-tag">Translated</span><div class="textbox" id="dub-tgt-text"></div></div>
+            </div>
+          </div>
+          <div class="player-row" style="margin-top:16px">
+            <div class="player" id="dub-player"></div>
+            <a class="icon-btn" id="dub-dl" aria-disabled="true" title="Download MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+            <button class="btn btn-brand gen-btn" id="dub-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>Dub Audio</button>
+          </div>
+        </div>
+
+        <!-- STT -->
+        <div class="panel" id="panel-stt">
+          <div class="drop" id="stt-drop"></div>
+          <div class="grid2 field">
+            <div><label class="lbl" for="stt-lang">Spoken language</label>
+              <div class="select-wrap"><select class="ctl" id="stt-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="stt-mode">Output</label>
+              <div class="select-wrap"><select class="ctl" id="stt-mode">
+                <option value="transcribe">Transcript (native script)</option>
+                <option value="translate">Translate to English</option>
+                <option value="verbatim">Verbatim (keep fillers)</option>
+                <option value="translit">Roman script</option>
+                <option value="codemix">Code-mixed (Hinglish)</option>
+              </select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+          </div>
+          <div class="out" id="stt-out"><span class="tag" id="stt-tag"></span><div class="textbox" id="stt-text"></div></div>
+          <div class="foot-row">
+            <span class="note">Clips up to 30 seconds · 22 languages · auto-detect</span>
+            <button class="btn btn-ghost" id="stt-copy" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+            <button class="btn btn-brand" id="stt-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Transcribe</button>
+          </div>
+        </div>
+
+        <!-- AGENT -->
+        <div class="panel" id="panel-agent">
+          <div class="grid2" style="margin-bottom:10px">
+            <div><label class="lbl" for="agent-voice">Agent voice</label>
+              <div class="select-wrap"><select class="ctl" id="agent-voice"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+            <div><label class="lbl" for="agent-persona">Persona</label>
+              <input class="txt" id="agent-persona" value="You are BhashaVoice, a warm and helpful voice assistant for people across India."></div>
+          </div>
+          <div class="chat" id="chat"></div>
+          <div class="composer">
+            <input class="txt" id="agent-input" placeholder="Type a message in any language and press Enter…">
+            <button class="mic" id="agent-mic" title="Hold a conversation by voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg></button>
+            <button class="icon-btn" id="agent-reset" title="New conversation" style="height:48px;width:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card pop">
+        <div class="pop-head"><h3>Popular Indian Voices</h3><button class="link" data-go="library">View All <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <div id="pop-list"></div>
+        <div class="stat-strip"><div><b id="st-voices">–</b><span>Voices</span></div><div><b>22+</b><span>Languages</span></div><div><b>5</b><span>AI tools</span></div></div>
+      </aside>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><h2>Supported Indian Languages</h2><button class="link" data-go="stt">22+ for transcription <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="lang-chips" id="lang-chips"></div>
+    </div>
+
+    <div class="section">
+      <div class="features">
+        <button class="feat" data-go="library"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span><div><b>Voice Library <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span><span id="feat-voices">250+</span> natural voices across styles and languages</span></div></button>
+        <button class="feat" data-go="clone"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><b>Voice Cloning <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Clone any voice from a few seconds of audio</span></div></button>
+        <button class="feat" data-go="dub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></span><div><b>AI Dubbing <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Speak once, hear it in 11 Indian languages</span></div></button>
+        <button class="feat" data-go="api"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span><div><b>API Access <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Integrate BhashaVoice into your app</span></div></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LIBRARY ============ -->
+  <section class="view" id="view-library">
+    <div class="page-head"><div><h1>Voice Library</h1><p><span id="lib-count">–</span> voices across Indian languages, accents and speaking styles.</p></div></div>
+    <div class="lib-tools">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="txt" id="lib-search" placeholder="Search by name, language or style — e.g. news, kids, tamil"></div>
+      <div class="select-wrap"><select class="ctl" id="lib-lang"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="select-wrap"><select class="ctl" id="lib-style"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
+    </div>
+    <div class="lib-grid" id="lib-grid"></div>
+  </section>
+
+  <!-- ============ PROJECTS ============ -->
+  <section class="view" id="view-history">
+    <div class="page-head"><div><h1>Projects</h1><p>Everything you generate in this session. Download anything you want to keep.</p></div></div>
+    <div class="hist" id="hist-list"></div>
+  </section>
+
+  <!-- ============ API ============ -->
+  <section class="view" id="view-api">
+    <div class="page-head"><div><h1>Developers</h1><p>Every feature in the studio is a simple JSON endpoint. Audio is sent and returned as base64.</p></div></div>
+    <div class="api-grid" id="api-grid"></div>
+  </section>
+  </main>
+</div>
+</div>
+
+<div class="modal" id="share-modal"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let META=null; const LANG={};
+const TTS_LANG_VOICES={"hi-IN":["Hindi","Hinglish"],"en-IN":["English","Hinglish"],"bn-IN":["Bengali"],"ta-IN":["Tamil"],"te-IN":["Telugu"],"mr-IN":["Marathi"],"gu-IN":["Gujarati"],"kn-IN":["Kannada"],"ml-IN":["Malayalam"],"pa-IN":["Punjabi"],"od-IN":["Odia"]};
+const VOICE_LANG_CODE={Hindi:"hi-IN",Hinglish:"hi-IN",English:"en-IN",Bengali:"bn-IN",Gujarati:"gu-IN",Kannada:"kn-IN",Marathi:"mr-IN",Punjabi:"pa-IN",Tamil:"ta-IN",Telugu:"te-IN",Malayalam:"ml-IN",Odia:"od-IN"};
+const SAMPLES={
+ "hi-IN":"नमस्कार! यह BhashaVoice है — भारत के लिए बनाया गया एक शक्तिशाली AI वॉइस प्लेटफ़ॉर्म। यहाँ आप हिंदी समेत बाईस से ज़्यादा भारतीय भाषाओं में प्राकृतिक, स्पष्ट और मानव-जैसी आवाज़ें बना सकते हैं।",
+ "en-IN":"Welcome to BhashaVoice, the AI voice studio built for India. Create natural, expressive speech in every major Indian language, in seconds.",
+ "bn-IN":"নমস্কার! এটি BhashaVoice — ভারতের জন্য তৈরি একটি AI ভয়েস প্ল্যাটফর্ম। এখানে আপনি স্বাভাবিক, মানুষের মতো কণ্ঠস্বর তৈরি করতে পারেন।",
+ "ta-IN":"வணக்கம்! இது BhashaVoice — இந்தியாவுக்காக உருவாக்கப்பட்ட AI குரல் தளம். இயல்பான, மனிதனைப் போன்ற குரல்களை நொடிகளில் உருவாக்குங்கள்.",
+ "te-IN":"నమస్కారం! ఇది BhashaVoice — భారతదేశం కోసం రూపొందించిన AI వాయిస్ ప్లాట్‌ఫారమ్. సహజమైన, మనిషి లాంటి స్వరాలను క్షణాల్లో సృష్టించండి.",
+ "mr-IN":"नमस्कार! हे BhashaVoice आहे — भारतासाठी बनवलेले AI व्हॉइस प्लॅटफॉर्म. नैसर्गिक, माणसासारखे आवाज काही सेकंदात तयार करा.",
+ "gu-IN":"નમસ્તે! આ BhashaVoice છે — ભારત માટે બનાવેલું AI વૉઇસ પ્લેટફોર્મ. કુદરતી, માણસ જેવા અવાજો થોડી સેકન્ડમાં બનાવો.",
+ "kn-IN":"ನಮಸ್ಕಾರ! ಇದು BhashaVoice — ಭಾರತಕ್ಕಾಗಿ ನಿರ್ಮಿಸಲಾದ AI ಧ್ವನಿ ವೇದಿಕೆ. ಸಹಜ, ಮನುಷ್ಯರಂತಹ ಧ್ವನಿಗಳನ್ನು ಕ್ಷಣಗಳಲ್ಲಿ ರಚಿಸಿ.",
+ "ml-IN":"നമസ്കാരം! ഇത് BhashaVoice ആണ് — ഇന്ത്യയ്ക്കായി നിർമ്മിച്ച AI വോയ്‌സ് പ്ലാറ്റ്‌ഫോം. സ്വാഭാവികമായ ശബ്ദങ്ങൾ നിമിഷങ്ങൾക്കുള്ളിൽ സൃഷ്ടിക്കൂ.",
+ "pa-IN":"ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਇਹ BhashaVoice ਹੈ — ਭਾਰਤ ਲਈ ਬਣਾਇਆ ਗਿਆ AI ਵੌਇਸ ਪਲੇਟਫਾਰਮ। ਕੁਦਰਤੀ, ਇਨਸਾਨਾਂ ਵਰਗੀਆਂ ਆਵਾਜ਼ਾਂ ਕੁਝ ਸਕਿੰਟਾਂ ਵਿੱਚ ਬਣਾਓ।",
+ "od-IN":"ନମସ୍କାର! ଏହା BhashaVoice — ଭାରତ ପାଇଁ ତିଆରି AI ଭଏସ୍ ପ୍ଲାଟଫର୍ମ। ପ୍ରାକୃତିକ, ମଣିଷ ପରି ସ୍ୱର କିଛି ସେକେଣ୍ଡରେ ତିଆରି କରନ୍ତୁ।"
+};
+const POPULAR=[["simran_hi_narration","Trending"],["anand_hi_news"],["ritu_hi_conversation"],["shubh_hi_stories_dramatic"],["ishita_enhi_companion"]];
+const GRADS=[["#ff7a2f","#ffb04a"],["#7c5cff","#b18cff"],["#0ea371","#4cd4a0"],["#e0457b","#ff8fb1"],["#2f7bed","#71b2ff"],["#d9822b","#f6c36b"],["#0fa5b5","#64d9e4"],["#9b51e0","#d19bff"]];
+const grad=s=>GRADS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%GRADS.length];
+const avatar=(name,size=44)=>{const [a,b]=grad(name);return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background:linear-gradient(135deg,${a},${b})">${esc(name[0])}</span>`};
+const FLAG=`<svg class="flag" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#ff9933"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".9"/></svg>`;
+const ICON={
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+};
+
+/* ---------- utils ---------- */
+function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className="toast show"+(err?" err":"");clearTimeout(t._h);t._h=setTimeout(()=>t.className="toast",err?6000:2600)}
+async function api(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({error:"Server error ("+r.status+")"}));
+  if(!r.ok) throw new Error(j.error||"Request failed"); return j;
+}
+const b64ToBytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const blobToB64=b=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.readAsDataURL(b)});
+async function busy(btn,label,fn){const old=btn.innerHTML;btn.disabled=true;btn.innerHTML=`<span class="spin"></span>${label}`;try{await fn()}catch(e){toast(e.message,true)}finally{btn.disabled=false;btn.innerHTML=old}}
+const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")};
+
+/* ---------- navigation ---------- */
+const TAB_VIEWS=["tts","clone","dub","stt","agent"];
+function go(target){
+  closeMenu();
+  let view=target;
+  if(TAB_VIEWS.includes(target)){view="home";setTab(target)}
+  $$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+view));
+  $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===(TAB_VIEWS.includes(target)?target:view)));
+  $$("#topnav button").forEach(b=>b.classList.toggle("active",b.dataset.go===target||(target==="home"&&b.dataset.go==="home")||(view==="home"&&target==="tts"&&b.dataset.go==="tts")));
+  if(TAB_VIEWS.includes(target)) requestAnimationFrame(()=>$("#studio-anchor").scrollIntoView({behavior:"smooth",block:"start"}));
+  else window.scrollTo({top:0,behavior:"smooth"});
+  if(view==="history") renderHistory();
+  try{localStorage.setItem("bv-view",target)}catch(e){}
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
+function setTab(t){$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));$$(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+t))}
+$$(".tab").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);$$("#nav button").forEach(n=>n.classList.toggle("active",n.dataset.go===b.dataset.tab))});
+const closeMenu=()=>{$("#side").classList.remove("open");$("#scrim").classList.remove("open")};
+$("#menu-btn").onclick=()=>{$("#side").classList.add("open");$("#scrim").classList.add("open")};
+$("#scrim").onclick=closeMenu;
+addEventListener("scroll",()=>$("#top").classList.toggle("scrolled",scrollY>8),{passive:true});
+
+/* ---------- waveform player ---------- */
+let AC=null;
+function makePlayer(el){
+  el.innerHTML=`<button class="play" disabled>${ICON.play}</button><canvas></canvas><span class="time">0:00 / 0:00</span>`;
+  const btn=el.querySelector(".play"), cv=el.querySelector("canvas"), time=el.querySelector(".time"), audio=new Audio();
+  let peaks=null, raf=0;
+  const idle=Array.from({length:90},(_,i)=>.18+.12*Math.abs(Math.sin(i*.7))+.08*Math.abs(Math.sin(i*2.3)));
+  function draw(){
+    const dpr=devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight; if(!w) return;
+    if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+    const c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+    const data=peaks||idle, n=Math.max(30,Math.floor(w/4.2)), bw=Math.max(1.6,w/n*.55);
+    const prog=audio.duration?audio.currentTime/audio.duration:0;
+    for(let i=0;i<n;i++){
+      const v=data[Math.floor(i/n*data.length)], bh=Math.max(3,v*h*.95), x=i*(w/n);
+      c.fillStyle=!peaks?"#e4e5ea":(i/n<=prog?"#ff6a1a":"#c9cbd3");
+      c.beginPath(); c.roundRect?c.roundRect(x,(h-bh)/2,bw,bh,bw/2):c.rect(x,(h-bh)/2,bw,bh); c.fill();
+    }
+    time.textContent=`${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+  }
+  const loop=()=>{draw();if(!audio.paused)raf=requestAnimationFrame(loop)};
+  audio.onplay=()=>{btn.innerHTML=ICON.pause;loop()};
+  audio.onpause=audio.onended=()=>{btn.innerHTML=ICON.play;cancelAnimationFrame(raf);draw()};
+  audio.onloadedmetadata=draw;
+  btn.onclick=()=>audio.paused?(pauseAll(audio),audio.play()):audio.pause();
+  cv.onclick=e=>{if(!audio.duration)return;const r=cv.getBoundingClientRect();audio.currentTime=(e.clientX-r.left)/r.width*audio.duration;draw()};
+  new ResizeObserver(draw).observe(cv);
+  PLAYERS.push(audio);
+  return {
+    async load(blob,autoplay=true){
+      audio.src=URL.createObjectURL(blob); btn.disabled=false; peaks=null; draw();
+      try{
+        AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+        const buf=await AC.decodeAudioData(await blob.arrayBuffer()); const ch=buf.getChannelData(0), N=160, step=Math.floor(ch.length/N);
+        const p=[]; for(let i=0;i<N;i++){let m=0;for(let j=i*step;j<(i+1)*step;j+=16){const a=Math.abs(ch[j]);if(a>m)m=a}p.push(m)}
+        const mx=Math.max(...p,.01); peaks=p.map(v=>Math.pow(v/mx,.8));
+      }catch(e){peaks=idle.map(v=>v*2.2)}
+      draw(); if(autoplay){pauseAll(audio);audio.play().catch(()=>{})}
+    }
+  };
+}
+const PLAYERS=[]; const pauseAll=except=>PLAYERS.forEach(a=>a!==except&&a.pause());
+function enableDl(id,blob,name){const a=$(id);a.href=URL.createObjectURL(blob);a.download=name;a.removeAttribute("aria-disabled")}
+
+/* ---------- recorder (drop zone) ---------- */
+function recorder(el,{title,hint,max=30},onReady){
+  el.innerHTML=`<button class="mic" type="button" title="Record">${ICON.mic}</button>
+    <div class="drop-body"><b>${title}</b><span class="st">${hint}</span><audio controls hidden></audio></div>
+    <label class="btn btn-ghost file-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload<input type="file" accept="audio/*,video/webm,video/mp4"></label>`;
+  const mic=el.querySelector(".mic"), st=el.querySelector(".st"), au=el.querySelector("audio"); let mr=null,chunks=[],tm=null;
+  const ready=(blob,label)=>{au.src=URL.createObjectURL(blob);au.hidden=false;st.textContent=label;el.classList.add("ready");onReady(blob)};
+  mic.onclick=async()=>{
+    if(mr&&mr.state==="recording"){mr.stop();return}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mr=new MediaRecorder(stream);chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+      mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(tm);mic.classList.remove("rec");mic.innerHTML=ICON.mic;ready(new Blob(chunks,{type:mr.mimeType||"audio/webm"}),"Recording ready — play it back or record again")};
+      mr.start();mic.classList.add("rec");mic.innerHTML=ICON.stop;let s=0;st.textContent=`Recording… 0s / ${max}s — tap to stop`;
+      tm=setInterval(()=>{s++;st.textContent=`Recording… ${s}s / ${max}s — tap to stop`;if(s>=max)mr.stop()},1000);
+    }catch(e){toast("Microphone unavailable: "+e.message,true)}
+  };
+  el.querySelector("input").onchange=e=>{const f=e.target.files[0];if(f)ready(f,f.name)};
+}
+
+/* ---------- history ---------- */
+const HISTORY=[];
+const KIND_ICON={tts:'<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',clone:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dub:'<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',agent:'<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/>'};
+function addHistory(kind,text,meta,blob){HISTORY.unshift({kind,text,meta,blob,url:URL.createObjectURL(blob),at:new Date()});$("#hist-count").textContent=HISTORY.length}
+function renderHistory(){
+  const el=$("#hist-list");
+  if(!HISTORY.length){el.innerHTML=`<div class="card empty-state"><div class="big"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b style="color:var(--ink);font-size:16px">No projects yet</b><p>Generate speech, clone a voice or dub audio — it will show up here.</p><button class="btn btn-brand" data-go="tts">Open the studio</button></div>`;return}
+  el.innerHTML=HISTORY.map((h,i)=>`<div class="hitem"><span class="kind"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KIND_ICON[h.kind]}</svg></span>
+    <div class="txt"><b>${esc(h.text)}</b><span>${esc(h.meta)} · ${h.at.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span></div>
+    <audio controls src="${h.url}"></audio><a class="icon-btn" href="${h.url}" download="bhashavoice-${h.kind}-${i+1}.mp3" title="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a></div>`).join("");
+}
+
+/* ---------- voices ---------- */
+let PERSONS={};  // name -> {v3:id|null, styles:[voice]}
+function buildPersons(){
+  PERSONS={};
+  META.voices.forEach(v=>{const p=PERSONS[v.name]||(PERSONS[v.name]={name:v.name,v3:null,styles:[]});v.model==="bulbul:v3"?p.v3=v.id:p.styles.push(v)});
+}
+const voiceById=id=>META.voices.find(v=>v.id===id);
+function personsForLang(code){
+  const langs=TTS_LANG_VOICES[code]||[];
+  return Object.values(PERSONS).map(p=>({p,score:p.styles.filter(s=>langs.includes(s.lang)).length})).filter(x=>x.score||x.p.v3).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name)).map(x=>x.p);
+}
+function stylesFor(person,code){
+  const langs=TTS_LANG_VOICES[code]||[]; const out=[];
+  person.styles.filter(s=>langs.includes(s.lang)).forEach(s=>out.push({id:s.id,label:s.style+(s.lang==="Hinglish"&&code!=="hi-IN"||s.lang==="Hinglish"?" · Hinglish":"")}));
+  if(person.v3) out.push({id:person.v3,label:"Standard (multilingual)"});
+  return out;
+}
+let previewAudio=new Audio(); PLAYERS.push(previewAudio);
+async function preview(id,btn){
+  const v=voiceById(id), code=VOICE_LANG_CODE[v.lang]||$("#tts-lang").value||"hi-IN";
+  if(btn._playing){previewAudio.pause();return}
+  const old=btn.innerHTML; btn.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:2px"></span>';
+  try{
+    const r=await api("/api/tts",{text:SAMPLES[code].split(/(?<=[।.!?])\s/)[0],language_code:code,speaker:id});
+    pauseAll(); previewAudio=new Audio(URL.createObjectURL(new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}))); PLAYERS.push(previewAudio);
+    btn._playing=true; btn.innerHTML=ICON.pause;
+    const done=()=>{btn._playing=false;btn.innerHTML=old}; previewAudio.onpause=done; previewAudio.onended=done; previewAudio.play();
+  }catch(e){btn.innerHTML=old;toast(e.message,true)}
+}
+
+/* ---------- TTS ---------- */
+const tts={player:null,blob:null};
+function fillVoiceSelect(){
+  const code=$("#tts-lang").value, sel=$("#tts-voice"), cur=sel.value;
+  const ps=personsForLang(code); sel.innerHTML=ps.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  sel.value=ps.some(p=>p.name===cur)?cur:ps[0].name; fillStyleSelect();
+}
+function fillStyleSelect(keepId){
+  const code=$("#tts-lang").value, p=PERSONS[$("#tts-voice").value], sel=$("#tts-style");
+  const st=stylesFor(p,code); sel.innerHTML=st.map(s=>`<option value="${s.id}">${esc(s.label)}</option>`).join("");
+  if(keepId&&st.some(s=>s.id===keepId)) sel.value=keepId;
+  $("#voice-av").innerHTML=avatar(p.name,26); markPopular();
+}
+function selectVoiceId(id){
+  const v=voiceById(id); if(!v) return;
+  if(v.model!=="bulbul:v3"&&VOICE_LANG_CODE[v.lang]) $("#tts-lang").value=VOICE_LANG_CODE[v.lang];
+  fillVoiceSelect(); $("#tts-voice").value=v.name; fillStyleSelect(id); updateFlag();
+}
+function updateFlag(){$("#lang-flag").innerHTML=FLAG}
+function splitText(text,limit=1200){const parts=[];let cur="";for(const s of text.split(/(?<=[.!?।॥])\s+/)){if(cur&&(cur+" "+s).length>limit){parts.push(cur);cur=s}else cur=(cur+" "+s).trim()}if(cur)parts.push(cur);return parts}
+async function generateTTS(btn,text){
+  text=(text||$("#tts-text").value).trim(); if(!text) throw new Error("Type some text first.");
+  const code=$("#tts-lang").value, id=$("#tts-style").value, v=voiceById(id), parts=splitText(text), bufs=[];
+  for(let i=0;i<parts.length;i++){
+    if(parts.length>1&&btn) btn.innerHTML=`<span class="spin"></span>Generating ${i+1}/${parts.length}…`;
+    const r=await api("/api/tts",{text:parts[i],language_code:code,speaker:id,pace:+$("#tts-pace").value,pitch:+$("#tts-pitch").value});
+    bufs.push(b64ToBytes(r.audio));
+  }
+  const blob=new Blob(bufs,{type:"audio/mpeg"}); tts.blob=blob;
+  await tts.player.load(blob);
+  enableDl("#tts-dl",blob,`bhashavoice-${v.id}.mp3`); $("#tts-share").removeAttribute("aria-disabled");
+  addHistory("tts",text,`${v.name} · ${v.style} · ${LANG[code].name}`,blob);
+}
+function initTTS(){
+  tts.player=makePlayer($("#tts-player"));
+  const sel=$("#tts-lang"); META.tts_languages.forEach(c=>sel.add(new Option(`${LANG[c].name} (${LANG[c].native})`,c)));
+  sel.onchange=()=>{fillVoiceSelect();updateLangChips()}; $("#tts-voice").onchange=()=>fillStyleSelect(); $("#tts-style").onchange=markPopular;
+  const ta=$("#tts-text"), cnt=()=>$("#tts-count").textContent=`${ta.value.length.toLocaleString()} / 5,000`; ta.oninput=cnt;
+  ta.value=SAMPLES["hi-IN"]; cnt();
+  $("#try-sample").onclick=()=>{ta.value=SAMPLES[sel.value];cnt()};
+  updateFlag(); selectVoiceId("simran_hi_narration");
+  $("#tts-go").onclick=e=>{const b=e.currentTarget;busy(b,"Generating…",()=>generateTTS(b))};
+  $("#tts-share").onclick=async()=>{
+    if(!tts.blob) return; const file=new File([tts.blob],"bhashavoice.mp3",{type:"audio/mpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"BhashaVoice audio"})}catch(e){}}
+    else{$("#tts-dl").click();toast("Sharing isn't supported in this browser — downloaded the MP3 instead.")}
+  };
+}
+
+/* ---------- popular voices & languages ---------- */
+function renderPopular(){
+  $("#pop-list").innerHTML=POPULAR.filter(([id])=>voiceById(id)).map(([id,badge])=>{const v=voiceById(id);
+    return `<div class="vrow" data-id="${id}">${avatar(v.name,48)}<div class="info"><b>${esc(v.name)}${badge?`<span class="trend">${badge}</span>`:""}</b><span>${esc(v.lang)} · ${esc(v.style)}</span></div><button class="vplay" data-prev="${id}" aria-label="Preview ${esc(v.name)}">${ICON.play}</button></div>`}).join("");
+  $$("#pop-list .vrow").forEach(r=>r.onclick=e=>{if(e.target.closest(".vplay"))return;selectVoiceId(r.dataset.id);setTab("tts");toast(`Voice set to ${voiceById(r.dataset.id).name} · ${voiceById(r.dataset.id).style}`)});
+  $$("#pop-list .vplay").forEach(b=>b.onclick=()=>preview(b.dataset.prev,b));
+  markPopular();
+}
+function markPopular(){const id=$("#tts-style").value;$$("#pop-list .vrow").forEach(r=>r.classList.toggle("sel",r.dataset.id===id))}
+function renderLangChips(){
+  $("#lang-chips").innerHTML=META.languages.map(l=>{const tts=META.tts_languages.includes(l.code);return `<button class="lchip" data-code="${l.code}" title="${tts?"Speech + transcription":"Transcription"}">${esc(l.name)}<small>${esc(l.native)}</small></button>`}).join("");
+  $$("#lang-chips .lchip").forEach(b=>b.onclick=()=>{const c=b.dataset.code;
+    if(META.tts_languages.includes(c)){$("#tts-lang").value=c;fillVoiceSelect();$("#tts-text").value=SAMPLES[c];$("#tts-text").dispatchEvent(new Event("input"));go("tts")}
+    else{$("#stt-lang").value=c;go("stt");toast(`${LANG[c].name} is supported for transcription`)}
+    updateLangChips()});
+  updateLangChips();
+}
+function updateLangChips(){const c=$("#tts-lang").value;$$("#lang-chips .lchip").forEach(b=>b.classList.toggle("active",b.dataset.code===c))}
+
+/* ---------- simple voice select for dub/agent ---------- */
+function fillSimpleVoices(sel,code){
+  const langs=TTS_LANG_VOICES[code]||[], cur=sel.value;
+  const styled=META.voices.filter(v=>langs.includes(v.lang)), std=META.voices.filter(v=>v.model==="bulbul:v3");
+  sel.innerHTML=(styled.length?`<optgroup label="${esc(LANG[code]?.name||"")} voices">${styled.map(v=>`<option value="${v.id}">${esc(v.name)} · ${esc(v.style)}</option>`).join("")}</optgroup>`:"")+
+    `<optgroup label="Multilingual voices">${std.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("")}</optgroup>`;
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+
+/* ---------- clone ---------- */
+function initClone(){
+  const pl=makePlayer($("#clone-player")); let ref=null;
+  recorder($("#clone-drop"),{title:"Record or upload a reference voice",hint:"5–30 seconds of clear speech, one speaker, no music",max:30},b=>ref=b);
+  const sel=$("#clone-lang"); META.tts_languages.forEach(c=>sel.add(new Option(`${LANG[c].name} (${LANG[c].native})`,c)));
+  const ta=$("#clone-text"); ta.oninput=()=>$("#clone-count").textContent=`${ta.value.length.toLocaleString()} / 1,500`;
+  $("#clone-go").onclick=e=>busy(e.currentTarget,"Cloning…",async()=>{
+    if(!ref) throw new Error("Record or upload a reference voice first.");
+    if(!ta.value.trim()) throw new Error("Type the text your cloned voice should say.");
+    if(!$("#clone-ok").checked) throw new Error("Please confirm you have permission to use this voice.");
+    const r=await api("/api/clone",{audio:await blobToB64(ref),mime:ref.type,ref_text:$("#clone-ref").value,text:ta.value.trim(),language_code:sel.value});
+    const blob=new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}); await pl.load(blob);
+    enableDl("#clone-dl",blob,"bhashavoice-cloned.mp3"); addHistory("clone",ta.value.trim(),`Cloned voice · ${LANG[sel.value].name}`,blob);
+  });
+}
+
+/* ---------- dub ---------- */
+function initDub(){
+  const pl=makePlayer($("#dub-player")); let src=null;
+  recorder($("#dub-drop"),{title:"Record or upload speech to dub",hint:"Speak in any Indian language — up to 30 seconds",max:30},b=>src=b);
+  const s=$("#dub-src"), t=$("#dub-tgt");
+  s.add(new Option("Auto-detect","unknown")); META.languages.forEach(l=>s.add(new Option(`${l.name} (${l.native})`,l.code)));
+  META.tts_languages.forEach(c=>t.add(new Option(`${LANG[c].name} (${LANG[c].native})`,c))); t.value="en-IN";
+  const fill=()=>fillSimpleVoices($("#dub-voice"),t.value); t.onchange=fill; fill();
+  $("#dub-go").onclick=e=>busy(e.currentTarget,"Dubbing…",async()=>{
+    if(!src) throw new Error("Record or upload speech first.");
+    const r=await api("/api/dub",{audio:await blobToB64(src),mime:src.type,source_language_code:s.value,target_language_code:t.value,speaker:$("#dub-voice").value});
+    $("#dub-out").classList.add("show");
+    $("#dub-src-tag").textContent=`Original · ${LANG[r.source_language_code]?.name||r.source_language_code}`; $("#dub-src-text").textContent=r.source_text;
+    $("#dub-tgt-tag").textContent=`Dubbed · ${LANG[r.target_language_code].name}`; $("#dub-tgt-text").textContent=r.translated_text;
+    const blob=new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}); await pl.load(blob);
+    enableDl("#dub-dl",blob,`bhashavoice-dub-${r.target_language_code}.mp3`); addHistory("dub",r.translated_text,`Dubbed ${LANG[r.source_language_code]?.name||""} → ${LANG[r.target_language_code].name}`,blob);
+  });
+}
+
+/* ---------- stt ---------- */
+function initSTT(){
+  let blob=null;
+  recorder($("#stt-drop"),{title:"Record or upload audio",hint:"Any of 22 Indian languages — up to 30 seconds",max:30},b=>blob=b);
+  const sel=$("#stt-lang"); sel.add(new Option("Auto-detect","unknown")); META.languages.forEach(l=>sel.add(new Option(`${l.name} (${l.native})`,l.code)));
+  $("#stt-go").onclick=e=>busy(e.currentTarget,"Transcribing…",async()=>{
+    if(!blob) throw new Error("Record or upload audio first.");
+    const r=await api("/api/stt",{audio:await blobToB64(blob),mime:blob.type,language_code:sel.value,mode:$("#stt-mode").value});
+    $("#stt-out").classList.add("show"); $("#stt-text").textContent=r.transcript||"(no speech detected)";
+    const ln=LANG[r.language_code]; $("#stt-tag").textContent=ln?`${ln.name}${r.language_probability?` · ${Math.round(r.language_probability*100)}% confidence`:""}`:"Transcript";
+    $("#stt-copy").style.display="";
+  });
+  $("#stt-copy").onclick=()=>{navigator.clipboard.writeText($("#stt-text").textContent);toast("Copied to clipboard")};
+}
+
+/* ---------- agent ---------- */
+function initAgent(){
+  const vs=$("#agent-voice"); fillSimpleVoices(vs,"hi-IN"); if(voiceById("simran_hi_assistant")) vs.value="simran_hi_assistant";
+  let history=[],mr=null,chunks=[],busyNow=false; const chat=$("#chat"), mic=$("#agent-mic"), input=$("#agent-input");
+  const empty=()=>chat.innerHTML=`<div class="chat-empty"><div class="big">${ICON.mic.replace('<svg','<svg width="26" height="26"')}</div><b style="color:var(--ink)">Talk to your AI voice agent</b><p style="margin:6px 0 0">Tap the mic and speak in any Indian language, or type below. Ask it to switch languages anytime.</p></div>`;
+  empty();
+  const add=(cls,html)=>{chat.querySelector(".chat-empty")?.remove();const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=html;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d};
+  async function send(payload){
+    if(busyNow) return; busyNow=true; const th=add("bot",'<span class="spin" style="width:15px;height:15px;border-width:2px;color:var(--brand)"></span>');
+    try{
+      const r=await api("/api/agent",{...payload,history,speaker:vs.value,system_prompt:$("#agent-persona").value});
+      th.remove(); add("user",esc(r.user_text));
+      const blob=new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}), a=new Audio(URL.createObjectURL(blob)); PLAYERS.push(a);
+      const d=add("bot",`${esc(r.reply)}<div class="mrow"><button>${"▶ Play"}</button>${esc(LANG[r.language_code]?.name||"")}</div>`);
+      d.querySelector("button").onclick=()=>{pauseAll(a);a.currentTime=0;a.play()};
+      pauseAll(a); a.play().catch(()=>{});
+      history.push({role:"user",content:r.user_text},{role:"assistant",content:r.reply});
+      addHistory("agent",r.reply,`Agent reply · ${LANG[r.language_code]?.name||""}`,blob);
+    }catch(e){th.remove();toast(e.message,true)}
+    busyNow=false;
+  }
+  input.onkeydown=e=>{if(e.key==="Enter"&&input.value.trim()){send({text:input.value.trim()});input.value=""}};
+  mic.onclick=async()=>{
+    if(mr&&mr.state==="recording"){mr.stop();return}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true}); mr=new MediaRecorder(stream);chunks=[];
+      mr.ondataavailable=e=>chunks.push(e.data);
+      mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());mic.classList.remove("rec");mic.innerHTML=ICON.mic;const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});send({audio:await blobToB64(b),mime:b.type})};
+      mr.start();mic.classList.add("rec");mic.innerHTML=ICON.stop;setTimeout(()=>mr.state==="recording"&&mr.stop(),30000);
+    }catch(e){toast("Microphone unavailable: "+e.message,true)}
+  };
+  $("#agent-reset").onclick=()=>{history=[];empty();toast("Started a new conversation")};
+}
+
+/* ---------- library ---------- */
+function initLibrary(){
+  $("#lib-count").textContent=META.voices.length;
+  const ls=$("#lib-lang"); ls.add(new Option("All languages","")); [...new Set(META.voices.map(v=>v.lang))].sort().forEach(l=>ls.add(new Option(l,l)));
+  const ss=$("#lib-style"); ss.add(new Option("All styles","")); [...new Set(META.voices.map(v=>v.style.split(" ")[0]))].sort().forEach(s=>ss.add(new Option(s,s)));
+  const render=()=>{
+    const q=$("#lib-search").value.toLowerCase().trim(), l=ls.value, s=ss.value;
+    const list=META.voices.filter(v=>(!l||v.lang===l)&&(!s||v.style.startsWith(s))&&(!q||q.split(/\s+/).every(w=>(v.id+" "+v.name+" "+v.lang+" "+v.style).toLowerCase().includes(w))));
+    $("#lib-grid").innerHTML=list.length?list.map(v=>`<div class="vcard">${avatar(v.name,46)}<div class="info"><b>${esc(v.name)} <span class="mtag">${v.model==="bulbul:v3"?"V3":"V4 FLASH"}</span></b><span>${esc(v.lang)} · ${esc(v.style)}</span></div><button class="vplay" data-prev="${v.id}" aria-label="Preview">${ICON.play}</button><button class="use" data-use="${v.id}">Use</button></div>`).join("")
+      :`<div class="empty-state" style="grid-column:1/-1">No voices match your search.</div>`;
+    $$("#lib-grid [data-prev]").forEach(b=>b.onclick=()=>preview(b.dataset.prev,b));
+    $$("#lib-grid [data-use]").forEach(b=>b.onclick=()=>{selectVoiceId(b.dataset.use);go("tts");toast(`Voice set to ${voiceById(b.dataset.use).name} · ${voiceById(b.dataset.use).style}`)});
+  };
+  ["lib-search","lib-lang","lib-style"].forEach(id=>$("#"+id).addEventListener("input",render)); render();
+}
+
+/* ---------- API docs ---------- */
+function initAPI(){
+  const o=location.origin, ex=[
+    ["POST","/api/tts","Text to Speech","Convert text to speech. Returns base64 MP3.",`{"text":"नमस्ते दुनिया","language_code":"hi-IN","speaker":"simran_hi_narration","pace":1.0,"pitch":0}`],
+    ["POST","/api/clone","Voice Cloning","Speak any text in the voice of a short reference clip.",`{"audio":"<base64 audio>","mime":"audio/webm","text":"Hello!","language_code":"en-IN"}`],
+    ["POST","/api/dub","AI Dubbing","Speech in → translated speech out, in another Indian language.",`{"audio":"<base64 audio>","mime":"audio/wav","target_language_code":"ta-IN","speaker":"shubh"}`],
+    ["POST","/api/stt","Speech to Text","Transcribe or translate speech in 22 Indian languages.",`{"audio":"<base64 audio>","mime":"audio/wav","language_code":"unknown","mode":"transcribe"}`],
+    ["POST","/api/agent","Voice Agent","One conversational turn: text or audio in, spoken reply out.",`{"text":"Kolkata ke baare mein batao","history":[],"speaker":"shubh"}`],
+    ["GET","/api/meta","Voices & languages","List every voice, language and model the platform supports.",null],
+  ];
+  $("#api-grid").innerHTML=ex.map(([m,p,t,d,b])=>{
+    const cmd=b?`curl -X POST ${o}${p} \\\n  -H "Content-Type: application/json" \\\n  -d '${b}'`:`curl ${o}${p}`;
+    return `<div class="card api-card"><h3><span class="method ${m==="GET"?"get":""}">${m}</span>${t}</h3><p><code>${p}</code> — ${d}</p><pre class="code"><button class="copy">Copy</button>${esc(cmd)}</pre></div>`}).join("");
+  $$("#api-grid .copy").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.parentElement.textContent.replace(/^Copy/,""));b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)});
+}
+
+/* ---------- hero ---------- */
+$("#hero-start").onclick=()=>{go("tts");setTimeout(()=>$("#tts-text").focus(),400)};
+$("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading demo…",()=>generateTTS(null,SAMPLES[$("#tts-lang").value]))};
+
+/* ---------- boot ---------- */
+fetch("/api/meta").then(r=>r.json()).then(m=>{
+  META=m; m.languages.forEach(l=>LANG[l.code]=l); buildPersons();
+  $("#voice-count").textContent=m.voices.length; $("#st-voices").textContent=m.voices.length; $("#feat-voices").textContent=m.voices.length;
+  initTTS(); renderPopular(); renderLangChips(); initClone(); initDub(); initSTT(); initAgent(); initLibrary(); initAPI();
+  let v=null; try{v=localStorage.getItem("bv-view")}catch(e){}
+  if(v&&v!=="home"&&($("#view-"+v)||TAB_VIEWS.includes(v))) go(v);
+}).catch(()=>toast("Could not reach the BhashaVoice server.",true));
+</script>
+</body>
+</html>
