@@ -468,6 +468,7 @@ pre.code .k{color:#ff9a5c}
     </ul>
     <svg class="wave" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C60 10 110 60 170 34 S260 12 300 30 V60 H0Z" fill="#ffe3cf"/><path d="M0 46 C70 22 120 62 180 40 S265 22 300 38" fill="none" stroke="#ff8a3d" stroke-width="2.5"/></svg>
   </div>
+  <div style="display:flex;gap:12px;justify-content:center;padding:12px 0 0;font-size:12.5px"><a href="/legal.html#terms" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Terms</a><a href="/legal.html#privacy" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Privacy</a><a href="/legal.html#voice" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Voice policy</a></div>
 </aside>
 <div class="scrim" id="scrim"></div>
 
@@ -753,7 +754,7 @@ pre.code .k{color:#ff9a5c}
 
   <section class="view" id="view-admin">
     <div class="page-head"><div><h1>Admin</h1><p>Users, plans and credits. Changes take effect immediately.</p></div>
-      <div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="admin-maint" title="Clean up old uploads and settle unfinished jobs (also runs daily)">Run maintenance</button><div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div></div>
     <div class="card"><div class="tbl-wrap"><table class="tbl" id="admin-users"></table></div></div>
   </section>
 
@@ -776,9 +777,11 @@ pre.code .k{color:#ff9a5c}
     <div class="field"><label class="lbl" for="auth-email">Email</label><input class="txt" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
     <div class="field"><label class="lbl" for="auth-pass">Password</label><input class="txt" id="auth-pass" type="password" autocomplete="current-password" placeholder="At least 8 characters" required></div>
     <div class="field" data-signup data-code hidden><label class="lbl" for="auth-code">Invite code</label><input class="txt" id="auth-code" autocomplete="off" placeholder="Ask the owner for a code"></div>
+    <label class="consent" data-signup hidden style="margin-top:12px"><input type="checkbox" id="auth-terms"> I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms</a>, <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/legal.html#voice" target="_blank" rel="noopener">Voice Cloning Policy</a>.</label>
     <div class="auth-err" id="auth-err" role="alert"></div>
     <button class="btn btn-brand" id="auth-go" type="submit" style="width:100%;height:48px;margin-top:4px">Sign in</button>
     <div class="auth-switch" id="auth-switch"></div>
+    <div class="auth-switch" style="font-size:12.5px"><a href="/legal.html#terms" target="_blank" rel="noopener" style="color:var(--muted)">Terms</a> · <a href="/legal.html#privacy" target="_blank" rel="noopener" style="color:var(--muted)">Privacy</a></div>
   </form></div>
 </div>
 
@@ -1460,6 +1463,7 @@ async function renderAdmin(){
     tr.querySelector("[data-toggle]").onclick=()=>{if(u.id===USER.id)return toast("You can't disable your own account.",true);if(confirm(`${u.disabled?"Enable":"Disable"} ${u.email}?`))upd(id,{disabled:!u.disabled})};
   });
 }
+$("#admin-maint").onclick=e=>busy(e.currentTarget,"Running…",async()=>{const r=await api("/api/cron");toast(`Done: ${r.jobs_settled||0} jobs settled, ${r.uploads_deleted} old uploads removed`)});
 $("#admin-q").oninput=()=>{clearTimeout(adminTimer);adminTimer=setTimeout(renderAdmin,300)};
 
 /* ---------- accounts ---------- */
@@ -1481,7 +1485,7 @@ $("#auth-form").onsubmit=async e=>{
   e.preventDefault(); const mode=e.target.dataset.mode, btn=$("#auth-go"), old=btn.textContent;
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>'+old; $("#auth-err").textContent="";
   try{
-    const r=await fetch("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value})});
+    const r=await fetch("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value,accept_terms:$("#auth-terms").checked})});
     const j=await r.json().catch(()=>({error:"Server error"}));
     if(!r.ok) throw new Error(j.error||"Something went wrong.");
     location.reload();
@@ -1497,9 +1501,14 @@ function renderUser(){
   $("#user-btn").onclick=e=>{
     e.stopPropagation(); const old=document.querySelector(".user-menu"); if(old){old.remove();return}
     const m=document.createElement("div"); m.className="user-menu";
-    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="usage">Billing &amp; usage</button><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button><button id="sign-out-all">Sign out on all devices</button>`;
+    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="usage">Billing &amp; usage</button><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button><button id="sign-out-all">Sign out on all devices</button><button id="delete-account" style="color:var(--err)">Delete account…</button>`;
     slot.style.position="relative"; slot.appendChild(m);
     $("#sign-out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location.reload()};
+    $("#delete-account").onclick=async()=>{
+      if(!confirm("Delete your BhashaVoice account?\n\nThis permanently removes your account, credits, usage history, jobs and saved voices. It cannot be undone."))return;
+      const pw=prompt("Type your password to confirm:"); if(!pw)return;
+      try{await api("/api/deleteaccount",{password:pw});alert("Your account has been deleted.");location.reload()}catch(e){toast(e.message,true)}
+    };
     $("#sign-out-all").onclick=async()=>{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({everywhere:true})});location.reload()};
     setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}));
   };

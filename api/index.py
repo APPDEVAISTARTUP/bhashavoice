@@ -3,6 +3,7 @@
 """
 
 import base64
+from datetime import datetime
 import time
 import contextvars
 import inspect
@@ -471,6 +472,27 @@ class Store:
                 while chunk := f.read(1 << 20):
                     yield chunk
 
+    def cleanup(self, prefix, max_age_seconds):
+        """Delete files under `prefix` older than max_age_seconds (abandoned uploads). Returns the count."""
+        cutoff, old = time.time() - max_age_seconds, []
+        if self.blob:
+            cursor = None
+            while True:
+                q = {"prefix": prefix, "limit": "1000", **({"cursor": cursor} if cursor else {})}
+                page = self._blob("GET", "/?" + urllib.parse.urlencode(q))
+                for b in page.get("blobs") or []:
+                    if datetime.fromisoformat(b["uploadedAt"].replace("Z", "+00:00")).timestamp() < cutoff:
+                        old.append(b["url"])
+                if not page.get("hasMore"):
+                    break
+                cursor = page.get("cursor")
+        elif (DATA_DIR / prefix).exists():
+            old = ["local:" + str(f.relative_to(DATA_DIR)) for f in (DATA_DIR / prefix).rglob("*")
+                   if f.is_file() and f.stat().st_mtime < cutoff]
+        for i in range(0, len(old), 100):
+            self.delete(old[i:i + 100])
+        return len(old)
+
     def delete(self, refs):
         try:
             if self.blob:
@@ -606,13 +628,13 @@ def api_longstt_status(query):
     job_id = query.get("job", "")
     if not re.fullmatch(r"[0-9]{8}_[0-9a-f-]{36}", job_id):
         raise ValueError("Bad job id.")
-    _own_job(job_id, "stt")
+    job = _own_job(job_id, "stt")
     st = client.speech_to_text_job.get_status(job_id)
     out = {"state": st.job_state, "error": st.error_message or None}
     if st.job_state == "Failed" or (st.job_state == "Completed" and not st.successful_files_count):
         details = [d.error_message for d in st.job_details or [] if d.error_message]
         out.update(state="Failed", error=(details or [st.error_message or "Transcription failed."])[0])
-        if _uid():
+        if job:
             billing.finish_job(job_id, ok=False)
     elif st.job_state == "Completed":
         files = [o.file_name for d in st.job_details or [] for o in d.outputs or []]
@@ -631,8 +653,8 @@ def api_longstt_status(query):
         seconds = max([s["end"] or 0 for s in segments + speakers] or [0])
         out.update(transcript=" ".join(transcript).strip(), segments=segments, speakers=speakers,
                    language_code=lang, seconds=seconds)
-        if _uid() and seconds:
-            billing.finish_job(job_id, ok=True, actual_amount=price("stt_second", seconds), units=round(seconds, 2))
+        if job:
+            billing.finish_job(job_id, ok=True, actual_amount=price("stt_second", max(seconds, 1)), units=round(seconds, 2))
     return out
 
 
@@ -764,6 +786,21 @@ def api_logout(body):
     return ({"ok": True}, accounts.session_cookie(None))
 
 
+def api_delete_account(body):
+    """Right to erasure: removes the user's saved voices from Sarvam, then every row we keep about them."""
+    user = _user()
+    if not user:
+        raise ValueError("Accounts are not enabled.")
+    accounts.verify_password(user["id"], body.get("password"))
+    for row in db.all_rows("SELECT id FROM voices WHERE user_id = %s", (user["id"],)):
+        try:
+            client.voice_cloning.delete_voice(row["id"])
+        except Exception as e:  # already gone on Sarvam's side
+            print("delete account: voice", row["id"], repr(e)[:120])
+    accounts.delete_user(user["id"])
+    return ({"deleted": True}, accounts.session_cookie(None))
+
+
 def _pricing():
     return {"prices": billing.PRICES, "plans": billing.PLANS, "period_days": billing.PERIOD.days}
 
@@ -847,17 +884,59 @@ def api_health(_):
     return out
 
 
+# ================================================================ maintenance (Vercel Cron, daily)
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
+AUTH_HEADER = contextvars.ContextVar("authorization", default="")
+STALE_JOB_DAYS = 3
+
+
+def api_cron(_):
+    """Clean up abandoned uploads and old throttle rows, and settle background jobs nobody reopened.
+    Allowed for Vercel Cron (Authorization: Bearer CRON_SECRET) or a signed-in admin."""
+    import hmac as _hmac
+    by_cron = bool(CRON_SECRET) and _hmac.compare_digest(AUTH_HEADER.get(), f"Bearer {CRON_SECRET}")
+    if not by_cron and not (_user() and _user()["is_admin"]):
+        raise PermissionError("Not allowed.")
+    out = {"uploads_deleted": STORE.cleanup("uploads/", 3600), "health_files_deleted": STORE.cleanup("health/", 600)}
+    if not db.ENABLED:
+        return out
+    out["auth_attempts_deleted"] = db.execute("DELETE FROM auth_attempts WHERE created_at < now() - interval '1 day'")
+    out["rate_limits_deleted"] = db.execute("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'")
+    settled = expired = errors = 0
+    jobs = db.all_rows(f"""SELECT j.id AS job_id, j.kind, j.created_at < now() - interval '{STALE_JOB_DAYS} days' AS stale,
+                                  {", ".join("u." + c.strip() for c in accounts.USER_COLS.split(","))}
+                           FROM jobs j JOIN users u ON u.id = j.user_id
+                           WHERE j.status = 'running' AND j.created_at < now() - interval '2 minutes'
+                           ORDER BY j.created_at LIMIT 50""")
+    for row in jobs:
+        token = CURRENT_USER.set(row)  # check the job as its owner, which settles it if Sarvam is done
+        try:
+            (api_longstt_status if row["kind"] == "stt" else api_dubjob_status)({"job": row["job_id"]})
+        except Exception as e:
+            errors += 1
+            print("cron: job check failed", row["job_id"], repr(e)[:200])
+        finally:
+            CURRENT_USER.reset(token)
+        if db.one("SELECT status FROM jobs WHERE id = %s", (row["job_id"],))["status"] != "running":
+            settled += 1
+        elif row["stale"]:
+            billing.finish_job(row["job_id"], ok=False)  # never finished: give the credits back
+            expired += 1
+    out.update(jobs_checked=len(jobs), jobs_settled=settled, jobs_expired_and_refunded=expired, job_errors=errors)
+    return out
+
+
 # ================================================================ routing
 CLIENT_IP = contextvars.ContextVar("ip", default="")
-PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout"}
+PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout", "/api/cron"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
-          "/api/adminupdate": api_admin_update}
+          "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
               "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
-              "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users}
+              "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -871,7 +950,10 @@ class Handler(BaseHTTPRequestHandler):
         if ctype == "application/json":
             self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):  # the browser left before the reply arrived
+            pass
 
     def _route(self):
         path = self.path.split("?")[0].rstrip("/")
@@ -887,6 +969,7 @@ class Handler(BaseHTTPRequestHandler):
     def _run(self, fn, arg, method):
         route = self._route()
         ip_token, user_token = CLIENT_IP.set(self._ip()), CURRENT_USER.set(None)
+        auth_token = AUTH_HEADER.set(self.headers.get("Authorization") or "")
         try:
             if ACCOUNTS and not db.ENABLED and route not in ("/api/meta", "/api/me", "/api/health"):
                 return self._send(503, {"error": "The database is not connected yet. Add DATABASE_URL (Neon) and redeploy."})
@@ -917,6 +1000,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             CURRENT_USER.reset(user_token)
             CLIENT_IP.reset(ip_token)
+            AUTH_HEADER.reset(auth_token)
 
     def do_GET(self):
         fn = GET_ROUTES.get(self._route())

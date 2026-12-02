@@ -6,6 +6,7 @@
 Serves the site from public/ and the API from api/index.py (the same code Vercel runs).
 """
 
+import json
 import mimetypes
 import os
 from http.server import ThreadingHTTPServer
@@ -14,6 +15,8 @@ from pathlib import Path
 from api.index import VOICES, Handler  # importing loads .env and the Sarvam client
 
 PUBLIC = (Path(__file__).parent / "public").resolve()
+# Same headers vercel.json sets in production, so problems show up locally too.
+SECURITY_HEADERS = {h["key"]: h["value"] for h in json.load(open(Path(__file__).parent / "vercel.json"))["headers"][0]["headers"]}
 mimetypes.add_type("image/avif", ".avif")
 
 
@@ -25,7 +28,7 @@ class LocalHandler(Handler):
         f = (PUBLIC / (path.lstrip("/") or "index.html")).resolve()
         if not f.is_relative_to(PUBLIC) or not f.is_file():
             f = PUBLIC / "index.html"
-        self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream", SECURITY_HEADERS)
 
 
 if __name__ == "__main__":

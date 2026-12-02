@@ -132,6 +132,8 @@ def signup(body, ip):
         raise AuthError("Enter a valid email address.")
     if len(password) < 8:
         raise AuthError("Use a password with at least 8 characters.")
+    if not body.get("accept_terms"):
+        raise AuthError("Please accept the Terms and Privacy Policy to create an account.")
     if SIGNUP_CODE and not hmac.compare_digest((body.get("code") or "").strip(), SIGNUP_CODE):
         raise AuthError("That invite code is not valid.")
     if not allow(f"signup:{ip}", 10, 3600):
@@ -142,7 +144,9 @@ def signup(body, ip):
         with c.transaction():
             if c.execute("SELECT 1 FROM users WHERE email = %s", (email,)).fetchone():
                 raise AuthError("An account with this email already exists. Sign in instead.")
-            return _create_user(c, uuid.uuid4(), email, name, salt, _hash(password, salt))
+            user = _create_user(c, uuid.uuid4(), email, name, salt, _hash(password, salt))
+            c.execute("UPDATE users SET terms_accepted_at = now() WHERE id = %s", (user["id"],))
+            return user
     return db.run(go)
 
 
@@ -173,6 +177,17 @@ def login(body, ip, legacy_lookup=None):
     db.execute("UPDATE users SET last_login_at = now(), is_admin = %s WHERE id = %s", (is_admin, user["id"]))
     user["is_admin"] = is_admin
     return user
+
+
+def verify_password(user_id, password):
+    row = db.one("SELECT pw_salt, pw_hash FROM users WHERE id = %s", (user_id,))
+    if not row or not hmac.compare_digest(bytes(row["pw_hash"]), _hash(password or "", bytes(row["pw_salt"]))):
+        raise AuthError("That password is not correct.")
+
+
+def delete_user(user_id):
+    """Erase the account. Ledger, jobs and voice rows go with it (ON DELETE CASCADE)."""
+    db.execute("DELETE FROM users WHERE id = %s", (user_id,))
 
 
 def sign_out_everywhere(user_id):

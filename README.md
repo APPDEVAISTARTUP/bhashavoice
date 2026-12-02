@@ -20,6 +20,7 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 | `SESSION_SECRET` | for accounts | Turns on sign-in and credits. Any long random string. Without it the app runs in single-user mode with no limits. |
 | `DATABASE_URL` | with accounts | Postgres connection string (Neon on Vercel adds it automatically). Tables are created on first use. |
 | `ADMIN_EMAILS` | optional | Comma-separated emails that get the Admin page (grant credits, change plans, disable users) |
+| `CRON_SECRET` | on Vercel | Lets Vercel Cron call `/api/cron` daily: deletes abandoned uploads and old sign-in records, settles jobs nobody reopened |
 | `SIGNUP_CODE` | optional | If set, new accounts need this invite code |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store used to pass large uploads to Sarvam and to keep accounts. Locally a `data/` folder is used instead. |
 
@@ -56,6 +57,15 @@ Open http://localhost:8000.
 
 On Windows you can just double-click `start.bat`: it installs the dependency, starts the server and opens the browser.
 
+## Tests
+
+```bash
+pip install pytest
+DATABASE_URL=postgresql://user:pass@localhost:5432/bhashavoice_test pytest -q
+```
+
+The suite uses a real Postgres and the real HTTP handler, with Sarvam replaced by a fake, so it needs no API key and spends nothing. GitHub Actions runs it on every push (`.github/workflows/ci.yml`).
+
 ## Layout
 
 | Path | What it is |
@@ -63,6 +73,9 @@ On Windows you can just double-click `start.bat`: it installs the dependency, st
 | `public/` | The web app (single page) and static assets |
 | `api/index.py` | All API endpoints; runs as a Vercel Python function |
 | `server.py` | Local dev server that serves `public/` and the same API |
+| `backend/` | Postgres access, accounts and credit billing |
+| `tests/` | pytest suite |
+| `public/legal.html` | Terms, Privacy, Voice Cloning and Credits policies (draft) |
 | `hello_sarvam.py` | Minimal Sarvam chat-completion check |
 
 ## Deploy

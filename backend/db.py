@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      timestamptz NOT NULL DEFAULT now(),
     last_login_at   timestamptz
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 CREATE TABLE IF NOT EXISTS credit_ledger (
     id            bigserial PRIMARY KEY,
     user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
