@@ -483,6 +483,7 @@ pre.code .k{color:#ff9a5c}
     <svg class="wave" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C60 10 110 60 170 34 S260 12 300 30 V60 H0Z" fill="#ffe3cf"/><path d="M0 46 C70 22 120 62 180 40 S265 22 300 38" fill="none" stroke="#ff8a3d" stroke-width="2.5"/></svg>
   </div>
   <div style="display:flex;gap:12px;justify-content:center;padding:12px 0 0;font-size:12.5px"><a href="/legal.html#terms" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Terms</a><a href="/legal.html#privacy" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Privacy</a><a href="/legal.html#voice" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none">Voice policy</a></div>
+  <div style="text-align:center;padding:6px 0 0;font-size:12px;color:var(--muted)">© BhashaVoice · Owner: <b style="color:var(--ink-2)">Aashu Prajapati</b></div>
 </aside>
 <div class="scrim" id="scrim"></div>
 
@@ -796,7 +797,9 @@ pre.code .k{color:#ff9a5c}
     <div><div class="pay-qr" id="pay-qr"></div><p style="text-align:center;color:var(--muted);font-size:12.5px;margin:8px 0 0">Scan with GPay, PhonePe, Paytm or any UPI app</p></div>
     <div>
       <div class="pay-amt" id="pay-amt"></div>
-      <div class="pay-row">Pay to <b id="pay-name"></b> · <code id="pay-vpa"></code><button class="chip-btn" id="pay-copy" type="button">Copy</button></div>
+      <div class="pay-row">Pay to <b id="pay-name"></b><span class="status approved">Owner, BhashaVoice</span></div>
+      <div class="pay-row">UPI ID <code id="pay-vpa"></code><button class="chip-btn" id="pay-copy" type="button">Copy</button></div>
+      <p style="color:var(--muted);font-size:12.5px;margin:2px 0 6px">Your UPI app will show this name when you pay. Payments go straight to the owner of BhashaVoice.</p>
       <div class="pay-row">Reference <code id="pay-ref"></code><span style="color:var(--muted);font-size:13px">add it as the note if your app asks</span></div>
       <a class="btn btn-brand" id="pay-open" style="margin-top:10px;text-decoration:none">Open UPI app</a>
       <ol class="steps"><li>Pay <b>exactly</b> the amount above, by QR or the button.</li><li>Open the payment in your UPI app and find the 12-digit <b>UPI reference / UTR</b>.</li><li>Enter it below. We verify it and add your credits, usually within a few hours.</li></ol>
