@@ -38,7 +38,7 @@ client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 # The backend package reads its settings from the environment, so import it after .env is loaded.
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT))
-from backend import accounts, billing, db  # noqa: E402
+from backend import accounts, billing, db, payments  # noqa: E402
 from backend.billing import Bill, InsufficientCredits, price  # noqa: E402
 
 CHAT_MODEL = "sarvam-105b-conversations"
@@ -802,7 +802,50 @@ def api_delete_account(body):
 
 
 def _pricing():
-    return {"prices": billing.PRICES, "plans": billing.PLANS, "period_days": billing.PERIOD.days}
+    return {"prices": billing.PRICES, "plans": billing.PLANS, "packs": billing.PACKS, "period_days": billing.PERIOD.days,
+            "payments": {"enabled": payments.ENABLED, "upi_name": payments.UPI_NAME if payments.ENABLED else None}}
+
+
+# ---------------------------------------------------------------- UPI payments
+def _signed_in():
+    user = _user()
+    if not user:
+        raise ValueError("Sign in to buy credits.")
+    return user
+
+
+def api_pay_create(body):
+    return payments.create(_signed_in(), body.get("kind"), body.get("item"))
+
+
+def api_pay_show(query):
+    return payments.show(_signed_in(), query.get("id"))
+
+
+def api_pay_submit(body):
+    return payments.submit(_signed_in(), body.get("id"), body.get("utr"))
+
+
+def api_pay_cancel(body):
+    payments.cancel(_signed_in(), body.get("id"))
+    return {"ok": True}
+
+
+def api_payments(_):
+    return {"payments": payments.list_for(_signed_in())}
+
+
+def api_admin_payments(query):
+    _admin()
+    return {"payments": payments.admin_list(query.get("status") or "submitted"),
+            "waiting": db.one("SELECT count(*) AS n FROM payments WHERE status = 'submitted'")["n"]}
+
+
+def api_admin_payment(body):
+    _admin()
+    if body.get("action") not in ("approve", "reject"):
+        raise ValueError("Choose approve or reject.")
+    return {"status": payments.decide(_user(), body.get("id"), body["action"] == "approve", body.get("note"))}
 
 
 def api_me(_):
@@ -811,7 +854,7 @@ def api_me(_):
 
 
 KIND_LABEL = {"grant": "Credits added", "usage": "Used", "refund": "Refund", "adjust": "Adjusted to actual use",
-              "admin": "Added by admin"}
+              "admin": "Added by admin", "purchase": "Purchase"}
 
 
 def api_usage(query):
@@ -933,10 +976,13 @@ ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_sa
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
-          "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account}
+          "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
+          "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
+          "/api/adminpayment": api_admin_payment}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
               "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
-              "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron}
+              "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron,
+              "/api/payment": api_pay_show, "/api/payments": api_payments, "/api/adminpayments": api_admin_payments}
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -19,6 +19,12 @@ PLANS = {
 }
 PERIOD = timedelta(days=30)
 
+# One-time credit top-ups, bought on top of any plan.
+PACKS = {
+    "pack_20k": {"name": "20,000 credits", "credits": 20_000, "price_inr": 99},
+    "pack_60k": {"name": "60,000 credits", "credits": 60_000, "price_inr": 249},
+}
+
 # What each feature costs, in credits. Tune these against the Sarvam bill.
 PRICES = {
     "tts_char":           {"credits": 1,   "unit": "character",          "label": "Text to Speech"},
@@ -71,7 +77,8 @@ def refill_if_due(user_id):
     (unused credits don't roll over; a balance above the allowance is kept)."""
     def go(c):
         with c.transaction():
-            u = c.execute("SELECT plan, credits, period_start FROM users WHERE id = %s FOR UPDATE", (user_id,)).fetchone()
+            u = c.execute("SELECT plan, credits, period_start, plan_expires_at FROM users WHERE id = %s FOR UPDATE",
+                          (user_id,)).fetchone()
             if not u:
                 return None
             now = c.execute("SELECT now() AS t").fetchone()["t"]
@@ -79,6 +86,9 @@ def refill_if_due(user_id):
                 return u["credits"]
             periods = int((now - u["period_start"]) / PERIOD)
             c.execute("UPDATE users SET period_start = period_start + %s WHERE id = %s", (PERIOD * periods, user_id))
+            if u["plan"] != "free" and u["plan_expires_at"] and u["plan_expires_at"] <= now:
+                c.execute("UPDATE users SET plan = 'free', plan_expires_at = NULL WHERE id = %s", (user_id,))
+                u["plan"] = "free"  # a paid month that wasn't renewed
             allowance = PLANS.get(u["plan"], PLANS["free"])["monthly_credits"]
             if u["credits"] < allowance:
                 return _apply(c, user_id, allowance - u["credits"], "grant", note=f"Monthly {u['plan']} credits")

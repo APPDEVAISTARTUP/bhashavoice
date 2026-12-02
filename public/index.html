@@ -285,6 +285,20 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 @media (max-width:1100px){.plans{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){.bill-grid{grid-template-columns:1fr}}
 @media (max-width:560px){.plans{grid-template-columns:1fr}}
+.pay-card{width:min(760px,100%)!important;padding:24px!important;max-height:92vh;overflow-y:auto}
+.pay-body{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+.pay-qr{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;place-items:center}
+.pay-qr svg{width:100%;height:auto;display:block}
+.pay-amt{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.pay-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:14.5px}
+.pay-row code{background:var(--hover);border-radius:8px;padding:3px 8px;font-weight:700}
+.steps{margin:12px 0;padding-left:20px;color:var(--ink-2);font-size:14px}
+.steps li{margin:4px 0}
+.status{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--hover);color:var(--muted)}
+.status.pending{background:#fff7e0;color:#a16207}.status.submitted{background:#e8f0ff;color:#1d4ed8}
+.status.approved{background:#e7f7ee;color:var(--ok)}.status.rejected{background:#fdecec;color:var(--err)}
+.nav .badge-n{margin-left:auto;font-size:11.5px;font-weight:800;background:var(--err);color:#fff;border-radius:999px;padding:1px 8px}
+@media (max-width:700px){.pay-body{grid-template-columns:1fr}.pay-qr{max-width:240px;margin:0 auto}}
 .consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:14px}
 .consent input{margin-top:3px;accent-color:var(--brand)}
 .foot-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
@@ -455,7 +469,7 @@ pre.code .k{color:#ff9a5c}
     <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="count" id="hist-count">0</span></button>
     <button data-go="usage" data-needs-account hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Billing &amp; Usage</button>
     <button data-go="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>API</button>
-    <button data-go="admin" data-needs-admin hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></svg>Admin</button>
+    <button data-go="admin" data-needs-admin hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></svg>Admin<span class="badge-n" id="admin-badge" hidden></span></button>
   </nav>
   <div class="promo">
     <svg width="58" height="34" viewBox="0 0 58 34" aria-hidden="true"><g stroke="url(#lg)" stroke-width="3" stroke-linecap="round"><path d="M3 14v6M9 9v16M15 3v28M21 8v18M27 12v10M33 6v22M39 11v12M45 14v6M51 16v2"/></g></svg>
@@ -748,6 +762,10 @@ pre.code .k{color:#ff9a5c}
     </div>
     <div class="sec-head" style="margin-top:6px"><h2>Plans</h2></div>
     <div class="plans" id="bill-plans"></div>
+    <div id="bill-packs-wrap" hidden><div class="sec-head"><h2>Top up credits</h2><span class="note" style="color:var(--muted);font-size:13.5px">Ran out before your refill? Add credits any time.</span></div>
+    <div class="plans" id="bill-packs"></div></div>
+    <div id="bill-pay-wrap" hidden><div class="sec-head"><h2>My payments</h2></div>
+    <div class="card" style="margin-bottom:16px"><div class="tbl-wrap"><table class="tbl" id="bill-payments"></table></div></div></div>
     <div class="sec-head"><h2>History</h2></div>
     <div class="card"><div class="tbl-wrap"><table class="tbl" id="bill-ledger"></table></div></div>
   </section>
@@ -755,6 +773,10 @@ pre.code .k{color:#ff9a5c}
   <section class="view" id="view-admin">
     <div class="page-head"><div><h1>Admin</h1><p>Users, plans and credits. Changes take effect immediately.</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="admin-maint" title="Clean up old uploads and settle unfinished jobs (also runs daily)">Run maintenance</button><div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div></div>
+    <div class="sec-head"><h2>Payments to verify</h2><span class="note" id="admin-pay-note" style="color:var(--muted);font-size:13.5px">Match the UTR and amount in your bank or UPI app before approving.</span>
+      <div class="select-wrap" style="margin-left:auto;width:170px"><select class="ctl" id="admin-pay-status"><option value="submitted">Waiting</option><option value="pending">Not paid yet</option><option value="all">All</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
+    <div class="card" style="margin-bottom:22px"><div class="tbl-wrap"><table class="tbl" id="admin-payments"></table></div></div>
+    <div class="sec-head"><h2>Users</h2></div>
     <div class="card"><div class="tbl-wrap"><table class="tbl" id="admin-users"></table></div></div>
   </section>
 
@@ -768,6 +790,22 @@ pre.code .k{color:#ff9a5c}
 
 <div class="modal" id="share-modal"></div>
 <div class="toast" id="toast"></div>
+<div class="modal" id="pay-modal" role="dialog" aria-modal="true" aria-labelledby="pay-title"><div class="card pay-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px"><h3 id="pay-title" style="margin:0;font-size:19px"></h3><button class="icon-btn" id="pay-close" aria-label="Close" style="width:38px;height:38px">✕</button></div>
+  <div class="pay-body">
+    <div><div class="pay-qr" id="pay-qr"></div><p style="text-align:center;color:var(--muted);font-size:12.5px;margin:8px 0 0">Scan with GPay, PhonePe, Paytm or any UPI app</p></div>
+    <div>
+      <div class="pay-amt" id="pay-amt"></div>
+      <div class="pay-row">Pay to <b id="pay-name"></b> · <code id="pay-vpa"></code><button class="chip-btn" id="pay-copy" type="button">Copy</button></div>
+      <div class="pay-row">Reference <code id="pay-ref"></code><span style="color:var(--muted);font-size:13px">add it as the note if your app asks</span></div>
+      <a class="btn btn-brand" id="pay-open" style="margin-top:10px;text-decoration:none">Open UPI app</a>
+      <ol class="steps"><li>Pay <b>exactly</b> the amount above, by QR or the button.</li><li>Open the payment in your UPI app and find the 12-digit <b>UPI reference / UTR</b>.</li><li>Enter it below. We verify it and add your credits, usually within a few hours.</li></ol>
+      <label class="lbl" for="pay-utr">UPI reference number (UTR)</label>
+      <div class="inline"><input class="txt" id="pay-utr" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="12 digits, e.g. 412345678901"><button class="btn btn-brand" id="pay-submit" type="button">I've paid</button></div>
+      <p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">Paid by mistake or the wrong amount? Contact support with your reference. <a href="/legal.html#credits" target="_blank" rel="noopener">Credits &amp; refunds</a></p>
+    </div>
+  </div>
+</div></div>
 <div class="auth" id="auth" hidden>
   <div class="auth-art"><img src="/hero.avif" alt=""><div class="auth-copy"><h2>Natural AI voices for Bharat</h2><p>Text to speech, voice cloning, dubbing and transcription in 22+ Indian languages.</p></div></div>
   <div class="auth-panel"><form class="auth-card" id="auth-form" novalidate>
@@ -831,10 +869,10 @@ let PRICING={prices:{},plans:{}};
 const fmtN=n=>Math.round(n).toLocaleString("en-IN");
 function cost(key,units=1){const p=PRICING.prices[key];return p?Math.max(1,Math.ceil(p.credits*units)):0}
 function setCredits(n){
-  if(!USER||n==null||isNaN(n)) return; USER.credits=n;
+  if(!USER||n==null||isNaN(n)) return; const changed=USER.credits!==n; USER.credits=n;
   $("#credit-num").textContent=fmtN(n);
   $("#credit-pill").classList.toggle("low",n<Math.min(1000,(USER.monthly_credits||10000)*.05));
-  if($("#view-usage").classList.contains("active")) renderUsage();
+  if(changed&&$("#view-usage").classList.contains("active")) renderUsage();
 }
 function costLabel(btn,label,n){if(!btn._label)btn._label=btn.innerHTML;btn.innerHTML=btn._label+(USER&&n?`<span class="cost">· ${fmtN(n)} credits</span>`:"")}
 function mediaSeconds(file){return new Promise(res=>{const el=document.createElement(file.type.startsWith("video")?"video":"audio");el.preload="metadata";const url=URL.createObjectURL(file);
@@ -905,7 +943,7 @@ function go(target){
   else window.scrollTo({top:0,behavior:"smooth"});
   if(view==="history") renderHistory();
   if(view==="usage") renderUsage();
-  if(view==="admin") renderAdmin();
+  if(view==="admin"){renderAdmin();renderAdminPayments()}
   try{localStorage.setItem("bv-view",target)}catch(e){}
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
@@ -1437,12 +1475,66 @@ async function renderUsage(){
   const u=d.user, pct=Math.min(100,Math.max(0,u.credits/u.monthly_credits*100)), reset=new Date(u.period_end);
   $("#bill-balance").innerHTML=`<h3>${esc(u.plan_name)} plan · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>/ ${fmtN(u.monthly_credits)} a month</small></div>
     <div class="meter"><i style="width:${pct}%"></i></div>
-    <span class="note" style="color:var(--muted);font-size:13.5px">${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}</span>`;
+    <span class="note" style="color:var(--muted);font-size:13.5px">${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}${u.plan_expires_at?` · ${esc(u.plan_name)} active until ${new Date(u.plan_expires_at).toLocaleDateString([], {day:"numeric",month:"long"})}`:""}</span>`;
   $("#bill-prices").innerHTML=`<tr><th>Feature</th><th class="num">Credits</th></tr>`+Object.values(d.prices).map(p=>`<tr><td>${esc(p.label)}</td><td class="num">${fmtN(p.credits)} <span style="color:var(--muted)">/ ${esc(p.unit)}</span></td></tr>`).join("");
   $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div><span>${fmtN(p.monthly_credits)} credits every month</span><span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>
-    ${k===u.plan?`<button class="btn btn-ghost" disabled>Current plan</button>`:`<button class="btn ${p.price_inr?"btn-brand":"btn-ghost"}" disabled title="Online payments are coming soon">${p.price_inr?"Upgrade · coming soon":"—"}</button>`}</div>`).join("");
+    ${planButton(k,p,u,d.payments.enabled)}</div>`).join("");
+  const packs=Object.entries(d.packs||{}); $("#bill-packs-wrap").hidden=!d.payments.enabled||!packs.length;
+  $("#bill-packs").innerHTML=packs.map(([k,p])=>`<div class="plan"><b>${esc(p.name)}</b><div class="price">₹${fmtN(p.price_inr)}</div><span>One-time · added to your balance right away</span><button class="btn btn-ghost" data-buy="${k}" data-kind="pack">Buy · ₹${fmtN(p.price_inr)}</button></div>`).join("");
+  $$("#bill-plans [data-buy], #bill-packs [data-buy]").forEach(b=>b.onclick=()=>busy(b,"Opening…",()=>startPayment(b.dataset.kind,b.dataset.buy)));
+  renderMyPayments(d.payments.enabled);
   $("#bill-ledger").innerHTML=`<tr><th>When</th><th>What</th><th>Details</th><th class="num">Credits</th><th class="num">Balance</th></tr>`+(d.ledger.length?d.ledger.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(l.feature||"—")}</td><td style="color:var(--muted)">${esc(l.kind)}${l.note?" · "+esc(l.note):""}</td><td class="num ${l.delta>0?"plus":"minus"}">${l.delta>0?"+":""}${fmtN(l.delta)}</td><td class="num">${fmtN(l.balance)}</td></tr>`).join(""):`<tr><td colspan="5" style="color:var(--muted)">Nothing yet.</td></tr>`);
 }
+
+/* ---------- UPI payments ---------- */
+const PAY_STATUS={pending:"Not paid yet",submitted:"Verifying",approved:"Approved",rejected:"Rejected"};
+function planButton(k,p,u,enabled){
+  if(!p.price_inr) return k===u.plan?`<button class="btn btn-ghost" disabled>Current plan</button>`:`<button class="btn btn-ghost" disabled>—</button>`;
+  if(!enabled) return `<button class="btn btn-brand" disabled title="Payments are not set up yet">Upgrade · coming soon</button>`;
+  return `<button class="btn ${k===u.plan?"btn-ghost":"btn-brand"}" data-buy="${k}" data-kind="plan">${k===u.plan?"Renew":"Buy"} · ₹${fmtN(p.price_inr)}</button>`;
+}
+async function renderMyPayments(enabled){
+  let list=[]; try{list=(await api("/api/payments")).payments}catch(e){}
+  $("#bill-pay-wrap").hidden=!list.length;
+  $("#bill-payments").innerHTML=`<tr><th>When</th><th>Item</th><th class="num">Amount</th><th>Reference</th><th>Status</th><th></th></tr>`+list.map(p=>`<tr>
+    <td style="white-space:nowrap">${new Date(p.created_at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
+    <td>${esc(p.label)}</td><td class="num">₹${fmtN(p.amount_inr)}</td><td><code>${esc(p.ref)}</code>${p.utr?`<br><span style="color:var(--muted);font-size:12px">UTR ${esc(p.utr)}</span>`:""}</td>
+    <td><span class="status ${p.status}">${PAY_STATUS[p.status]||p.status}</span>${p.note?`<br><span style="color:var(--muted);font-size:12px">${esc(p.note)}</span>`:""}</td>
+    <td>${p.status==="pending"?`<div class="admin-acts"><button class="chip-btn" data-pay="${p.id}">Pay / enter UTR</button><button class="chip-btn" data-cancel="${p.id}">Cancel</button></div>`:""}</td></tr>`).join("");
+  $$("#bill-payments [data-pay]").forEach(b=>b.onclick=()=>busy(b,"",async()=>openPayModal(await api("/api/payment?id="+b.dataset.pay))));
+  $$("#bill-payments [data-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this payment request?"))return;try{await api("/api/paycancel",{id:b.dataset.cancel});renderUsage()}catch(e){toast(e.message,true)}});
+}
+async function startPayment(kind,item){openPayModal(await api("/api/paycreate",{kind,item}))}
+function openPayModal(p){
+  const m=$("#pay-modal"); m.classList.add("open");
+  $("#pay-title").textContent=p.label; $("#pay-amt").textContent="₹"+fmtN(p.amount_inr);
+  $("#pay-qr").innerHTML=p.qr_svg||""; $("#pay-name").textContent=p.upi_name||""; $("#pay-vpa").textContent=p.upi_id||"";
+  $("#pay-ref").textContent=p.ref; $("#pay-open").href=p.upi_uri||"#"; $("#pay-utr").value="";
+  $("#pay-copy").onclick=()=>{navigator.clipboard.writeText(p.upi_id||"");toast("UPI ID copied")};
+  $("#pay-submit").onclick=e=>busy(e.currentTarget,"Sending…",async()=>{
+    await api("/api/paysubmit",{id:p.id,utr:$("#pay-utr").value});
+    m.classList.remove("open"); toast("Thanks! We'll verify your payment and add the credits soon."); renderUsage();
+  });
+  setTimeout(()=>$("#pay-utr").focus(),100);
+}
+$("#pay-close").onclick=()=>{$("#pay-modal").classList.remove("open");if($("#view-usage").classList.contains("active"))renderUsage()};
+$("#pay-modal").onclick=e=>{if(e.target.id==="pay-modal")$("#pay-close").click()};
+async function renderAdminPayments(){
+  let d; try{d=await api("/api/adminpayments?status="+$("#admin-pay-status").value)}catch(e){return}
+  const badge=$("#admin-badge"); badge.hidden=!d.waiting; badge.textContent=d.waiting;
+  $("#admin-payments").innerHTML=`<tr><th>When</th><th>User</th><th>Item</th><th class="num">Amount</th><th>Ref / UTR</th><th>Status</th><th>Actions</th></tr>`+(d.payments.length?d.payments.map(p=>`<tr data-pid="${p.id}">
+    <td style="white-space:nowrap">${new Date(p.created_at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
+    <td>${esc(p.email)}</td><td>${esc(p.label)}</td><td class="num"><b>₹${fmtN(p.amount_inr)}</b></td>
+    <td><code>${esc(p.ref)}</code><br><span style="font-size:13px">${p.utr?"UTR <b>"+esc(p.utr)+"</b>":"<span style='color:var(--muted)'>no UTR yet</span>"}</span></td>
+    <td><span class="status ${p.status}">${PAY_STATUS[p.status]||p.status}</span>${p.decided_by?`<br><span style="color:var(--muted);font-size:12px">by ${esc(p.decided_by)}</span>`:""}</td>
+    <td>${["pending","submitted"].includes(p.status)?`<div class="admin-acts"><button class="chip-btn" data-ok style="border-color:var(--ok);color:var(--ok)">Approve</button><button class="chip-btn" data-no>Reject</button></div>`:""}</td></tr>`).join(""):`<tr><td colspan="7" style="color:var(--muted)">Nothing here.</td></tr>`);
+  $$("#admin-payments tr[data-pid]").forEach(tr=>{const p=d.payments.find(x=>x.id===tr.dataset.pid);
+    const decide=async(action,note)=>{try{await api("/api/adminpayment",{id:p.id,action,note});toast(action==="approve"?"Approved: credits added":"Rejected");renderAdminPayments();renderAdmin()}catch(e){toast(e.message,true)}};
+    tr.querySelector("[data-ok]")?.addEventListener("click",()=>{if(confirm(`Approve ₹${fmtN(p.amount_inr)} from ${p.email}?\n\nOnly approve after you see this payment (UTR ${p.utr||"—"}) in your bank or UPI app.`))decide("approve")});
+    tr.querySelector("[data-no]")?.addEventListener("click",()=>{const n=prompt("Reason (shown to the user):","Payment not received");if(n!==null)decide("reject",n)});
+  });
+}
+$("#admin-pay-status").onchange=renderAdminPayments;
 
 /* ---------- admin page ---------- */
 let adminTimer=null;
@@ -1496,6 +1588,7 @@ function renderUser(){
   $("#credit-pill").hidden=false; $("#live-pill").hidden=true; setCredits(USER.credits);
   document.querySelectorAll("[data-needs-account]").forEach(el=>el.hidden=false);
   document.querySelectorAll("[data-needs-admin]").forEach(el=>el.hidden=!USER.is_admin);
+  if(USER.is_admin) renderAdminPayments();
   slot.hidden=false;
   slot.innerHTML=`<button class="user-btn" id="user-btn" type="button">${avatar(USER.name||USER.email,28)}<span class="hide-sm">${esc(USER.name||USER.email)}</span></button>`;
   $("#user-btn").onclick=e=>{
@@ -1596,7 +1689,7 @@ $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading de
 /* ---------- boot ---------- */
 (async()=>{
   try{AUTH=await (await fetch("/api/me")).json()}catch(e){AUTH={accounts:false}}
-  USER=AUTH.user||null; PRICING={prices:AUTH.prices||{},plans:AUTH.plans||{}};
+  USER=AUTH.user||null; PRICING={prices:AUTH.prices||{},plans:AUTH.plans||{},packs:AUTH.packs||{},payments:AUTH.payments||{}};
   if(AUTH.accounts&&!AUTH.database){toast("The database is not connected yet: sign-in is unavailable.",true);return}
   if(AUTH.accounts&&!USER){showAuth();return}
   renderUser(); initSegs();

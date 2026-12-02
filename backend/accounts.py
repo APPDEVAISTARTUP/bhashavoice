@@ -19,7 +19,7 @@ ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").sp
 ENABLED = bool(SESSION_SECRET)
 SESSION_DAYS = 30
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-USER_COLS = "id, email, name, plan, credits, period_start, is_admin, disabled, session_version, created_at"
+USER_COLS = "id, email, name, plan, plan_expires_at, credits, period_start, is_admin, disabled, session_version, created_at"
 
 
 class AuthError(Exception):
@@ -70,7 +70,11 @@ def current_user(cookie_header):
     user = db.one(f"SELECT {USER_COLS} FROM users WHERE id = %s", (uid,))
     if not user or user["disabled"] or user["session_version"] != data.get("v"):
         return None
+    if not user["is_admin"] and user["email"] in ADMIN_EMAILS:  # promoted after signing in
+        db.execute("UPDATE users SET is_admin = true WHERE id = %s", (uid,))
+        user["is_admin"] = True
     user["credits"] = billing.refill_if_due(uid)
+    user.update(db.one("SELECT plan, plan_expires_at FROM users WHERE id = %s", (uid,)))  # refill may end a plan
     return user
 
 
@@ -80,7 +84,8 @@ def public(user):
     plan = billing.PLANS.get(user["plan"], billing.PLANS["free"])
     return {"id": str(user["id"]), "email": user["email"], "name": user["name"], "plan": user["plan"],
             "plan_name": plan["name"], "monthly_credits": plan["monthly_credits"], "credits": user["credits"],
-            "period_end": (user["period_start"] + billing.PERIOD).isoformat(), "is_admin": user["is_admin"]}
+            "period_end": (user["period_start"] + billing.PERIOD).isoformat(), "is_admin": user["is_admin"],
+            "plan_expires_at": user["plan_expires_at"].isoformat() if user.get("plan_expires_at") else None}
 
 
 # ---------------------------------------------------------------- throttling

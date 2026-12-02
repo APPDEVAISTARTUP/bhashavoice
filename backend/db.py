@@ -34,6 +34,26 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at   timestamptz
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at timestamptz;
+CREATE TABLE IF NOT EXISTS payments (
+    id           uuid PRIMARY KEY,
+    user_id      uuid REFERENCES users(id) ON DELETE SET NULL,   -- kept for accounting if the user leaves
+    email        text NOT NULL,
+    ref          text UNIQUE NOT NULL,      -- shown to the payer, e.g. BV7K2Q9M
+    kind         text NOT NULL,             -- plan | pack
+    item         text NOT NULL,
+    amount_inr   integer NOT NULL,
+    credits      bigint NOT NULL,
+    status       text NOT NULL DEFAULT 'pending',   -- pending | submitted | approved | rejected | cancelled
+    utr          text,
+    note         text,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    submitted_at timestamptz,
+    decided_at   timestamptz,
+    decided_by   text
+);
+CREATE UNIQUE INDEX IF NOT EXISTS payments_utr_idx ON payments (utr) WHERE utr IS NOT NULL AND status <> 'rejected';
+CREATE INDEX IF NOT EXISTS payments_status_idx ON payments (status, created_at);
 CREATE TABLE IF NOT EXISTS credit_ledger (
     id            bigserial PRIMARY KEY,
     user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
