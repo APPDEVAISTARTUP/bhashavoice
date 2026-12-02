@@ -42,14 +42,14 @@ def test_same_utr_cannot_be_used_twice(make_user):
     assert r.status_code == 400 and "already been used" in r.json()["error"]
 
 
-def test_pack_adds_credits_and_reject_adds_nothing(make_user):
+def test_top_up_adds_credits_and_reject_adds_nothing(make_user):
     user, admin = make_user("p@example.com"), make_user("admin@example.com")
-    good, bad = buy(user, "pack", "pack_20k"), buy(user, "pack", "pack_60k")
+    good, bad = buy(user, "payg", "100"), buy(user, "payg", "300")
     user.post("/api/paysubmit", json={"id": good["id"], "utr": "111122223333"})
     user.post("/api/paysubmit", json={"id": bad["id"], "utr": "444455556666"})
     admin.post("/api/adminpayment", json={"id": good["id"], "action": "approve"})
     admin.post("/api/adminpayment", json={"id": bad["id"], "action": "reject", "note": "No such payment received"})
-    assert me(user)["credits"] == 10_000 + 20_000
+    assert me(user)["credits"] == 10_000 + 100 * billing.PAYG["credits_per_rupee"]
 
 
 def test_others_cannot_touch_my_payment_and_limits(make_user):
@@ -76,7 +76,7 @@ def test_unrenewed_plan_falls_back_to_free(make_user):
 
 def test_deleting_an_account_keeps_payment_records(make_user):
     user = make_user("leaver@example.com", "password123")
-    buy(user, "pack", "pack_20k")
+    buy(user, "payg", "50")
     user.post("/api/deleteaccount", json={"password": "password123"})
     row = db.one("SELECT email, user_id FROM payments")
     assert row["email"] == "leaver@example.com" and row["user_id"] is None

@@ -1051,7 +1051,7 @@ class Handler(BaseHTTPRequestHandler):
             if (user and method == "POST" and route in AI_ROUTES and user["plan"] == "free"
                     and not user.get("is_admin") and wallet.free_paused() and not payments.has_paid(user["id"])):
                 return self._send(503, {"error": "Free trial usage is paused right now because of high demand. "
-                                                 "Buy a plan or a top-up pack on the Billing page to keep going."})
+                                                 "Add money (from ₹10) or pick a plan on the Billing page to keep going."})
             result = fn(arg() if callable(arg) else arg)
             payload, headers = result if isinstance(result, tuple) else (result, {})
             headers = dict(headers or {})

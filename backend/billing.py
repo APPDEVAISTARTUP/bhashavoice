@@ -18,20 +18,24 @@ SIGNUP_CREDITS = int(os.environ.get("FREE_SIGNUP_CREDITS") or 250)
 PLANS = {
     "free":    {"name": "Free",    "monthly_credits": 0,         "price_inr": 0, "signup_credits": SIGNUP_CREDITS},
     "starter": {"name": "Starter", "monthly_credits": 100_000,   "price_inr": 499},
-    "creator": {"name": "Creator", "monthly_credits": 500_000,   "price_inr": 1_999},
-    "pro":     {"name": "Pro",     "monthly_credits": 2_000_000, "price_inr": 5_999},
+    "creator": {"name": "Creator", "monthly_credits": 450_000,   "price_inr": 1_999},
+    "pro":     {"name": "Pro",     "monthly_credits": 1_400_000, "price_inr": 5_999},
 }
 PERIOD = timedelta(days=30)
 
-# One-time credit top-ups, bought on top of any plan.
-PACKS = {
-    "pack_20k": {"name": "20,000 credits", "credits": 20_000, "price_inr": 99},
-    "pack_60k": {"name": "60,000 credits", "credits": 60_000, "price_inr": 249},
-}
+# Fixed one-time packs (none for now: pay as you go covers top-ups).
+PACKS = {}
 
-# Pay as you go: add any amount (Rs 10 and up) by UPI and get credits at a flat rate. 200 credits
-# per rupee = Rs 0.005 a credit, about 29% above the highest Sarvam cost per credit (Rs 0.00354).
-PAYG = {"credits_per_rupee": int(os.environ.get("CREDITS_PER_RUPEE") or 200), "min_inr": 10, "max_inr": 10_000}
+# Pay as you go: add any amount (Rs 10 and up) by UPI and get credits at a flat rate.
+#
+# Credits per rupee, cheapest for the user last. Every option stays above our worst-case Sarvam
+# cost of Rs 0.00354 a credit (282 credits per rupee), so no way of buying loses money:
+#   Pay as you go  150 / Rs  (Rs 0.0067 a credit, ~47% margin)
+#   Starter        200 / Rs  (Rs 0.0050, ~29%)
+#   Creator        225 / Rs  (Rs 0.0044, ~20%)
+#   Pro            233 / Rs  (Rs 0.0043, ~17%)
+# Subscriptions give more per rupee, but their credits reset monthly; pay-as-you-go credits never expire.
+PAYG = {"credits_per_rupee": int(os.environ.get("CREDITS_PER_RUPEE") or 150), "min_inr": 10, "max_inr": 10_000}
 
 # What each feature costs, in credits. Set from Sarvam's pay-as-you-go rates (+18% GST) so that
 # no feature costs us more than SARVAM_COST_PER_CREDIT for each credit it charges:
@@ -77,7 +81,7 @@ class InsufficientCredits(Exception):
     def __init__(self, needed, balance):
         self.needed, self.balance = needed, balance
         super().__init__(f"Not enough credits: this needs {needed:,} and you have {max(balance, 0):,}. "
-                         "Buy a plan or a top-up pack on the Billing page.")
+                         "Add money or pick a plan on the Billing page.")
 
 
 def _apply(c, user_id, delta, kind, feature=None, units=None, ref=None, note=None, guard=True):
