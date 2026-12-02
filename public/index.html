@@ -299,6 +299,18 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .status.approved{background:#e7f7ee;color:var(--ok)}.status.rejected{background:#fdecec;color:var(--err)}
 .nav .badge-n{margin-left:auto;font-size:11.5px;font-weight:800;background:var(--err);color:#fff;border-radius:999px;padding:1px 8px}
 @media (max-width:700px){.pay-body{grid-template-columns:1fr}.pay-qr{max-width:240px;margin:0 auto}}
+.payg-card{display:grid;grid-template-columns:minmax(260px,1fr) 1.3fr;gap:24px;padding:22px;margin-bottom:22px}
+.payg-input{display:flex;align-items:center;border:1.5px solid var(--line-2);border-radius:14px;padding:0 14px;background:var(--panel);max-width:260px}
+.payg-input:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,106,26,.12)}
+.payg-input span{font-size:26px;font-weight:800;color:var(--muted)}
+.payg-input input{border:0;outline:0;font:inherit;font-size:28px;font-weight:800;padding:10px 8px;width:100%;background:transparent;color:var(--ink)}
+.payg-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.payg-hint{color:var(--muted);font-size:12.5px;margin:10px 0 0}
+.payg-credits{font-size:15px;color:var(--ink-2)}.payg-credits b{font-size:30px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.payg-uses{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.payg-uses div{background:var(--hover);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.payg-uses b{display:block;font-size:16px;color:var(--ink)}
+@media (max-width:760px){.payg-card{grid-template-columns:1fr}}
 .wallet-card{padding:20px 22px}
 .wallet-top{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
 .wallet-top .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -775,9 +787,22 @@ pre.code .k{color:#ff9a5c}
       <div class="card bill-card" id="bill-balance"></div>
       <div class="card bill-card"><h3>What things cost</h3><div class="tbl-wrap"><table class="tbl" id="bill-prices"></table></div></div>
     </div>
-    <div class="sec-head" style="margin-top:6px"><h2>Plans</h2></div>
+    <div id="bill-payg-wrap" hidden>
+      <div class="sec-head" style="margin-top:6px"><h2>Pay as you go</h2><span class="note" style="color:var(--muted);font-size:13.5px">No subscription. Add any amount and pay only for what you use.</span></div>
+      <div class="card payg-card">
+        <div class="payg-left">
+          <label class="lbl" for="payg-amt">Amount to add</label>
+          <div class="payg-input"><span>₹</span><input id="payg-amt" inputmode="numeric" autocomplete="off" value="100"></div>
+          <div class="payg-chips" id="payg-chips"></div>
+          <button class="btn btn-brand" id="payg-buy" type="button" style="margin-top:12px">Add money</button>
+          <p class="payg-hint" id="payg-hint"></p>
+        </div>
+        <div class="payg-right"><div class="payg-credits" id="payg-credits"></div><div class="payg-uses" id="payg-uses"></div></div>
+      </div>
+    </div>
+    <div class="sec-head" style="margin-top:6px"><h2>Monthly plans</h2></div>
     <div class="plans" id="bill-plans"></div>
-    <div id="bill-packs-wrap" hidden><div class="sec-head"><h2>Top up credits</h2><span class="note" style="color:var(--muted);font-size:13.5px">Ran out before your refill? Add credits any time.</span></div>
+    <div id="bill-packs-wrap" hidden><div class="sec-head"><h2>Credit packs</h2><span class="note" style="color:var(--muted);font-size:13.5px">One-time, with a bulk discount.</span></div>
     <div class="plans" id="bill-packs"></div></div>
     <div id="bill-pay-wrap" hidden><div class="sec-head"><h2>My payments</h2></div>
     <div class="card" style="margin-bottom:16px"><div class="tbl-wrap"><table class="tbl" id="bill-payments"></table></div></div></div>
@@ -1490,20 +1515,49 @@ function initCall(agent){
 async function renderUsage(){
   if(!USER) return;
   let d; try{d=await api("/api/usage")}catch(e){toast(e.message,true);return}
-  const u=d.user, trial=!u.monthly_credits, cap=trial?((d.plans.free||{}).signup_credits||u.credits||1):u.monthly_credits;
+  const u=d.user, trial=!u.monthly_credits&&!d.has_paid, payg=!u.monthly_credits&&d.has_paid, cap=payg?Math.max(u.credits,1):trial?((d.plans.free||{}).signup_credits||u.credits||1):u.monthly_credits;
   const pct=Math.min(100,Math.max(0,u.credits/cap*100)), reset=new Date(u.period_end);
-  $("#bill-balance").innerHTML=`<h3>${trial?"Free trial":esc(u.plan_name)+" plan"} · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>${trial?"":"/ "+fmtN(u.monthly_credits)+" a month"}</small></div>
+  $("#bill-balance").innerHTML=`<h3>${trial?"Free trial":payg?"Pay as you go":esc(u.plan_name)+" plan"} · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>${trial||payg?"":"/ "+fmtN(u.monthly_credits)+" a month"}</small></div>
     <div class="meter"><i style="width:${pct}%"></i></div>
-    <span class="note" style="color:var(--muted);font-size:13.5px">${trial?"Trial credits don't refill. Pick a plan or a top-up pack below to keep creating."
+    <span class="note" style="color:var(--muted);font-size:13.5px">${payg?"Credits you add never expire. Add more any time below."
+      :trial?"Trial credits don't refill. Add money below (from ₹10) or pick a plan to keep creating."
       :`${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}${u.plan_expires_at?` · ${esc(u.plan_name)} active until ${new Date(u.plan_expires_at).toLocaleDateString([], {day:"numeric",month:"long"})}`:""}`}</span>`;
   $("#bill-prices").innerHTML=`<tr><th>Feature</th><th class="num">Credits</th></tr>`+Object.values(d.prices).map(p=>`<tr><td>${esc(p.label)}</td><td class="num">${fmtN(p.credits)} <span style="color:var(--muted)">/ ${esc(p.unit)}</span></td></tr>`).join("");
   $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div>${p.monthly_credits?`<span>${fmtN(p.monthly_credits)} credits every month</span><span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>`:`<span>${fmtN(p.signup_credits||0)} credits once, to try it out</span><span>No card or payment needed</span>`}
     ${planButton(k,p,u,d.payments.enabled)}</div>`).join("");
+  renderPayg(d);
   const packs=Object.entries(d.packs||{}); $("#bill-packs-wrap").hidden=!d.payments.enabled||!packs.length;
   $("#bill-packs").innerHTML=packs.map(([k,p])=>`<div class="plan"><b>${esc(p.name)}</b><div class="price">₹${fmtN(p.price_inr)}</div><span>One-time · added to your balance right away</span><button class="btn btn-ghost" data-buy="${k}" data-kind="pack">Buy · ₹${fmtN(p.price_inr)}</button></div>`).join("");
   $$("#bill-plans [data-buy], #bill-packs [data-buy]").forEach(b=>b.onclick=()=>busy(b,"Opening…",()=>startPayment(b.dataset.kind,b.dataset.buy)));
   renderMyPayments(d.payments.enabled);
   $("#bill-ledger").innerHTML=`<tr><th>When</th><th>What</th><th>Details</th><th class="num">Credits</th><th class="num">Balance</th></tr>`+(d.ledger.length?d.ledger.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(l.feature||"—")}</td><td style="color:var(--muted)">${esc(l.kind)}${l.note?" · "+esc(l.note):""}</td><td class="num ${l.delta>0?"plus":"minus"}">${l.delta>0?"+":""}${fmtN(l.delta)}</td><td class="num">${fmtN(l.balance)}</td></tr>`).join(""):`<tr><td colspan="5" style="color:var(--muted)">Nothing yet.</td></tr>`);
+}
+
+/* ---------- pay as you go ---------- */
+function fmtDur(s){
+  if(s>=3600) return (s/3600).toFixed(1).replace(/\.0$/,"")+" hr";
+  if(s>=60) return Math.floor(s/60)+" min"+(s<600&&Math.round(s%60)?" "+Math.round(s%60)+" s":"");
+  return Math.max(1,Math.round(s))+" s";
+}
+function paygUses(credits,prices){
+  const per=k=>(prices[k]||{}).credits||1;
+  return [["Text to speech",fmtDur(credits/per("tts_char")/15)],["Cloned voice speech",fmtDur(credits/per("clone_char")/15)],
+          ["Speech to text",fmtDur(credits/per("stt_second"))],["Video dubbing",fmtDur(credits/per("video_dub_second"))]];
+}
+function renderPayg(d){
+  const g=d.payg, on=d.payments.enabled&&g; $("#bill-payg-wrap").hidden=!on; if(!on) return;
+  const inp=$("#payg-amt"), btn=$("#payg-buy");
+  $("#payg-chips").innerHTML=[g.min_inr,50,100,250,500].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="chip-btn" type="button" data-amt="${v}">₹${fmtN(v)}</button>`).join("");
+  const upd=()=>{
+    const v=parseInt(String(inp.value).replace(/\D/g,""))||0, ok=v>=g.min_inr&&v<=g.max_inr, cr=v*g.credits_per_rupee;
+    btn.disabled=!ok; btn.textContent=ok?`Add ₹${fmtN(v)}`:"Add money";
+    $("#payg-hint").textContent=ok?`₹1 = ${fmtN(g.credits_per_rupee)} credits · credits never expire · usable on every feature`:`Enter a whole amount from ₹${fmtN(g.min_inr)} to ₹${fmtN(g.max_inr)}.`;
+    $("#payg-credits").innerHTML=`You get <b>${fmtN(ok?cr:0)}</b> credits`;
+    $("#payg-uses").innerHTML=paygUses(ok?cr:0,d.prices).map(([k,t])=>`<div><b>≈ ${t}</b>${k}</div>`).join("");
+  };
+  $$("#payg-chips [data-amt]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.amt;upd()});
+  inp.oninput=upd; upd();
+  btn.onclick=()=>busy(btn,"Opening…",()=>startPayment("payg",String(parseInt(String(inp.value).replace(/\D/g,"")))));
 }
 
 /* ---------- UPI payments ---------- */

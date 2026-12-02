@@ -52,3 +52,12 @@ def test_sarvam_out_of_credits_is_friendly_refunded_and_flagged(make_user, sarva
     assert admin.get("/api/adminpayments").json()["wallet_alert"]["out"] is True
     admin.post("/api/adminwallet", json={"kind": "topup", "amount": 1000})
     assert admin.get("/api/sarvamwallet").json()["out_of_credits"] is False
+
+
+def test_pay_as_you_go_customers_are_not_paused(make_user, sarvam):
+    admin, user = make_user("admin@example.com"), make_user("g@example.com")
+    p = user.post("/api/paycreate", json={"kind": "payg", "item": 10}).json()
+    user.post("/api/paysubmit", json={"id": p["id"], "utr": "999988887777"})
+    admin.post("/api/adminpayment", json={"id": p["id"], "action": "approve"})
+    admin.post("/api/adminwallet", json={"kind": "balance", "amount": 10})
+    assert user.post("/api/tts", json={"text": "hello"}).status_code == 200

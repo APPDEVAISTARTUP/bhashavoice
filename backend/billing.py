@@ -29,6 +29,10 @@ PACKS = {
     "pack_60k": {"name": "60,000 credits", "credits": 60_000, "price_inr": 249},
 }
 
+# Pay as you go: add any amount (Rs 10 and up) by UPI and get credits at a flat rate. 200 credits
+# per rupee = Rs 0.005 a credit, about 29% above the highest Sarvam cost per credit (Rs 0.00354).
+PAYG = {"credits_per_rupee": int(os.environ.get("CREDITS_PER_RUPEE") or 200), "min_inr": 10, "max_inr": 10_000}
+
 # What each feature costs, in credits. Set from Sarvam's pay-as-you-go rates (+18% GST) so that
 # no feature costs us more than SARVAM_COST_PER_CREDIT for each credit it charges:
 #   Bulbul v3 TTS    Rs 3.00 / 1,000 chars  -> 1 credit per character   (Rs 0.00354 / credit)

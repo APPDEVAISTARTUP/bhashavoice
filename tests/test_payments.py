@@ -80,3 +80,18 @@ def test_deleting_an_account_keeps_payment_records(make_user):
     user.post("/api/deleteaccount", json={"password": "password123"})
     row = db.one("SELECT email, user_id FROM payments")
     assert row["email"] == "leaver@example.com" and row["user_id"] is None
+
+
+def test_pay_as_you_go_any_amount_from_ten_rupees(make_user):
+    user, admin = make_user("payg@example.com"), make_user("admin@example.com")
+    for bad in ("9", "0", "abc", "10.5", "100001"):
+        assert user.post("/api/paycreate", json={"kind": "payg", "item": bad}).status_code == 400
+    p = user.post("/api/paycreate", json={"kind": "payg", "item": 37}).json()
+    rate = billing.PAYG["credits_per_rupee"]
+    assert p["amount_inr"] == 37 and p["credits"] == 37 * rate and "am=37.00" in p["upi_uri"]
+    before = me(user)["credits"]
+    user.post("/api/paysubmit", json={"id": p["id"], "utr": "123412341234"})
+    assert admin.post("/api/adminpayment", json={"id": p["id"], "action": "approve"}).json()["status"] == "approved"
+    u = me(user)
+    assert u["credits"] == before + 37 * rate and u["plan"] == "free"
+    assert user.get("/api/usage").json()["has_paid"] is True

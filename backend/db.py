@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS payments (
     user_id      uuid REFERENCES users(id) ON DELETE SET NULL,   -- kept for accounting if the user leaves
     email        text NOT NULL,
     ref          text UNIQUE NOT NULL,      -- shown to the payer, e.g. BV7K2Q9M
-    kind         text NOT NULL,             -- plan | pack
+    kind         text NOT NULL,             -- plan | pack | payg
     item         text NOT NULL,
     amount_inr   integer NOT NULL,
     credits      bigint NOT NULL,

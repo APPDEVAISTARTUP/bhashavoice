@@ -31,6 +31,12 @@ def catalog(kind, item):
     if kind == "pack" and item in billing.PACKS:
         p = billing.PACKS[item]
         return p["name"], p["price_inr"], p["credits"]
+    if kind == "payg":
+        rupees = int(item) if str(item or "").strip().isdigit() else 0
+        lo, hi = billing.PAYG["min_inr"], billing.PAYG["max_inr"]
+        if not lo <= rupees <= hi:
+            raise ValueError(f"Enter a whole amount from ₹{lo} to ₹{hi:,}.")
+        return f"Pay as you go · ₹{rupees:,}", rupees, rupees * billing.PAYG["credits_per_rupee"]
     raise ValueError("That plan or pack is not for sale.")
 
 
@@ -47,8 +53,15 @@ def qr_svg(text):
     return buf.getvalue().decode()
 
 
+def has_paid(user_id):
+    return bool(db.one("SELECT 1 AS x FROM payments WHERE user_id = %s AND status = 'approved' LIMIT 1", (user_id,)))
+
+
 def _public(row, with_pay=False):
-    label, _, _ = catalog(row["kind"], row["item"])
+    try:
+        label = catalog(row["kind"], row["item"])[0]
+    except ValueError:  # an item that has since been changed or withdrawn
+        label = row["item"]
     out = {"id": str(row["id"]), "ref": row["ref"], "kind": row["kind"], "item": row["item"], "label": label,
            "amount_inr": row["amount_inr"], "credits": row["credits"], "status": row["status"], "utr": row["utr"],
            "note": row["note"], "created_at": int(row["created_at"].timestamp() * 1000)}
@@ -149,7 +162,7 @@ def decide(admin, payment_id, approve, note=""):
             if not approve or not p["user_id"]:
                 return p["status"]
             uid = p["user_id"]
-            if p["kind"] == "pack":
+            if p["kind"] in ("pack", "payg"):
                 billing._apply(c, uid, p["credits"], "purchase", ref=p["ref"], note=f"Bought {p['credits']:,} credits")
             else:
                 u = c.execute("SELECT plan, credits, plan_expires_at FROM users WHERE id = %s FOR UPDATE", (uid,)).fetchone()

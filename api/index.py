@@ -806,7 +806,8 @@ def api_delete_account(body):
 
 
 def _pricing():
-    return {"prices": billing.PRICES, "plans": billing.PLANS, "packs": billing.PACKS, "period_days": billing.PERIOD.days,
+    return {"prices": billing.PRICES, "plans": billing.PLANS, "packs": billing.PACKS, "payg": billing.PAYG,
+            "period_days": billing.PERIOD.days,
             "payments": {"enabled": payments.ENABLED, "upi_name": payments.UPI_NAME if payments.ENABLED else None}}
 
 
@@ -819,7 +820,8 @@ def _signed_in():
 
 
 def api_pay_create(body):
-    return payments.create(_signed_in(), body.get("kind"), body.get("item"))
+    item = body.get("item")
+    return payments.create(_signed_in(), body.get("kind"), str(item) if item is not None else "")
 
 
 def api_pay_show(query):
@@ -871,6 +873,7 @@ def api_usage(query):
     used = db.one("SELECT coalesce(-sum(delta), 0) AS used FROM credit_ledger WHERE user_id = %s "
                   "AND kind IN ('usage','adjust','refund') AND created_at > %s", (user["id"], user["period_start"]))
     return {"user": accounts.public(user), "used_this_period": int(used["used"]), **_pricing(),
+            "has_paid": payments.has_paid(user["id"]) if payments.ENABLED else False,
             "ledger": [{"delta": r["delta"], "balance": r["balance_after"], "kind": KIND_LABEL.get(r["kind"], r["kind"]),
                         "feature": (billing.PRICES.get(r["feature"]) or {}).get("label") or
                                    {"stt_job": "Long audio transcription", "dub_job": "Video dubbing"}.get(r["feature"], r["feature"]),
@@ -1046,7 +1049,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not accounts.allow(f"{limit[1]}:{user['id']}", limit[0], 60):
                     return self._send(429, {"error": "Too many requests. Please slow down for a minute."})
             if (user and method == "POST" and route in AI_ROUTES and user["plan"] == "free"
-                    and not user.get("is_admin") and wallet.free_paused()):
+                    and not user.get("is_admin") and wallet.free_paused() and not payments.has_paid(user["id"])):
                 return self._send(503, {"error": "Free trial usage is paused right now because of high demand. "
                                                  "Buy a plan or a top-up pack on the Billing page to keep going."})
             result = fn(arg() if callable(arg) else arg)
