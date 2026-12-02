@@ -59,9 +59,28 @@ def test_parallel_spending_never_overdraws():
 
 def test_monthly_refill_tops_up_to_the_plan_allowance():
     uid = new_user(5)
+    db.execute("UPDATE users SET plan = 'starter', plan_expires_at = now() + interval '60 days', "
+               "period_start = now() - interval '31 days' WHERE id = %s", (uid,))
+    assert billing.refill_if_due(uid) == billing.PLANS["starter"]["monthly_credits"]
+    assert billing.refill_if_due(uid) == billing.PLANS["starter"]["monthly_credits"]  # once per period
+
+
+def test_free_trial_does_not_refill():
+    uid = new_user(5)
     db.execute("UPDATE users SET period_start = now() - interval '31 days' WHERE id = %s", (uid,))
-    assert billing.refill_if_due(uid) == billing.PLANS["free"]["monthly_credits"]
-    assert billing.refill_if_due(uid) == billing.PLANS["free"]["monthly_credits"]  # once per period
+    assert billing.refill_if_due(uid) == 5
+
+
+def test_flexible_hold_uses_what_is_left_then_settles():
+    uid = new_user(100)
+    with billing.Bill(uid, "stt_second", 30, at_least=billing.price("stt_second", 2)) as bill:
+        assert bill.charged == 100 and balance(uid) == 0
+        bill.settle(billing.price("stt_second", 4))
+    assert balance(uid) == 80
+    with pytest.raises(billing.InsufficientCredits):
+        with billing.Bill(uid, "stt_second", 30, at_least=billing.price("stt_second", 20)):
+            pass
+    assert balance(uid) == 80
 
 
 def test_job_is_settled_exactly_once():

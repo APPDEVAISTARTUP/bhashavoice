@@ -18,7 +18,7 @@ def test_signup_needs_terms_and_grants_welcome_credits(base_url, make_user):
     r = httpx.post(base_url + "/api/signup", json={"email": "a@example.com", "password": "password123"})
     assert r.status_code == 400 and "Terms" in r.json()["error"]
     c = make_user("a@example.com")
-    assert credits(c) == billing.PLANS["free"]["monthly_credits"]
+    assert credits(c) == billing.SIGNUP_CREDITS
     assert db.one("SELECT terms_accepted_at FROM users")["terms_accepted_at"] is not None
 
 

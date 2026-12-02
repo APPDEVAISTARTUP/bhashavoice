@@ -299,6 +299,20 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .status.approved{background:#e7f7ee;color:var(--ok)}.status.rejected{background:#fdecec;color:var(--err)}
 .nav .badge-n{margin-left:auto;font-size:11.5px;font-weight:800;background:var(--err);color:#fff;border-radius:999px;padding:1px 8px}
 @media (max-width:700px){.pay-body{grid-template-columns:1fr}.pay-qr{max-width:240px;margin:0 auto}}
+.wallet-card{padding:20px 22px}
+.wallet-top{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.wallet-top .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.wallet-stats{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px;flex:1;min-width:260px}
+.wallet-stats div{background:var(--hover);border-radius:12px;padding:10px 12px}
+.wallet-stats b{display:block;font-size:17px}.wallet-stats span{font-size:12px;color:var(--muted)}
+.wallet-alert{border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600;font-size:14px;background:#fdecec;color:var(--err)}
+.wallet-alert.warn{background:#fff7e0;color:#a16207}
+.wallet-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.wallet-form input{width:150px}
+.wallet-rates{margin-top:12px;font-size:13px;color:var(--muted)}
+.wallet-rates summary{cursor:pointer;font-weight:600;color:var(--ink-2)}
+.wallet-rates table{margin-top:6px}
+@media (max-width:700px){.wallet-stats{grid-template-columns:repeat(2,1fr)}}
 .consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:14px}
 .consent input{margin-top:3px;accent-color:var(--brand)}
 .foot-row{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;align-items:center}
@@ -774,6 +788,7 @@ pre.code .k{color:#ff9a5c}
   <section class="view" id="view-admin">
     <div class="page-head"><div><h1>Admin</h1><p>Users, plans and credits. Changes take effect immediately.</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="admin-maint" title="Clean up old uploads and settle unfinished jobs (also runs daily)">Run maintenance</button><div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div></div>
+    <div class="card wallet-card" id="wallet-card" style="margin-bottom:22px"></div>
     <div class="sec-head"><h2>Payments to verify</h2><span class="note" id="admin-pay-note" style="color:var(--muted);font-size:13.5px">Match the UTR and amount in your bank or UPI app before approving.</span>
       <div class="select-wrap" style="margin-left:auto;width:170px"><select class="ctl" id="admin-pay-status"><option value="submitted">Waiting</option><option value="pending">Not paid yet</option><option value="all">All</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
     <div class="card" style="margin-bottom:22px"><div class="tbl-wrap"><table class="tbl" id="admin-payments"></table></div></div>
@@ -874,7 +889,7 @@ function cost(key,units=1){const p=PRICING.prices[key];return p?Math.max(1,Math.
 function setCredits(n){
   if(!USER||n==null||isNaN(n)) return; const changed=USER.credits!==n; USER.credits=n;
   $("#credit-num").textContent=fmtN(n);
-  $("#credit-pill").classList.toggle("low",n<Math.min(1000,(USER.monthly_credits||10000)*.05));
+  $("#credit-pill").classList.toggle("low",n<Math.min(1000,USER.monthly_credits?USER.monthly_credits*.05:100));
   if(changed&&$("#view-usage").classList.contains("active")) renderUsage();
 }
 function costLabel(btn,label,n){if(!btn._label)btn._label=btn.innerHTML;btn.innerHTML=btn._label+(USER&&n?`<span class="cost">· ${fmtN(n)} credits</span>`:"")}
@@ -946,7 +961,7 @@ function go(target){
   else window.scrollTo({top:0,behavior:"smooth"});
   if(view==="history") renderHistory();
   if(view==="usage") renderUsage();
-  if(view==="admin"){renderAdmin();renderAdminPayments()}
+  if(view==="admin"){renderAdmin();renderAdminPayments();renderWallet()}
   try{localStorage.setItem("bv-view",target)}catch(e){}
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
@@ -1475,12 +1490,14 @@ function initCall(agent){
 async function renderUsage(){
   if(!USER) return;
   let d; try{d=await api("/api/usage")}catch(e){toast(e.message,true);return}
-  const u=d.user, pct=Math.min(100,Math.max(0,u.credits/u.monthly_credits*100)), reset=new Date(u.period_end);
-  $("#bill-balance").innerHTML=`<h3>${esc(u.plan_name)} plan · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>/ ${fmtN(u.monthly_credits)} a month</small></div>
+  const u=d.user, trial=!u.monthly_credits, cap=trial?((d.plans.free||{}).signup_credits||u.credits||1):u.monthly_credits;
+  const pct=Math.min(100,Math.max(0,u.credits/cap*100)), reset=new Date(u.period_end);
+  $("#bill-balance").innerHTML=`<h3>${trial?"Free trial":esc(u.plan_name)+" plan"} · credits left</h3><div class="big-num">${fmtN(u.credits)} <small>${trial?"":"/ "+fmtN(u.monthly_credits)+" a month"}</small></div>
     <div class="meter"><i style="width:${pct}%"></i></div>
-    <span class="note" style="color:var(--muted);font-size:13.5px">${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}${u.plan_expires_at?` · ${esc(u.plan_name)} active until ${new Date(u.plan_expires_at).toLocaleDateString([], {day:"numeric",month:"long"})}`:""}</span>`;
+    <span class="note" style="color:var(--muted);font-size:13.5px">${trial?"Trial credits don't refill. Pick a plan or a top-up pack below to keep creating."
+      :`${fmtN(d.used_this_period)} used this period · refills on ${reset.toLocaleDateString([], {day:"numeric",month:"long"})}${u.plan_expires_at?` · ${esc(u.plan_name)} active until ${new Date(u.plan_expires_at).toLocaleDateString([], {day:"numeric",month:"long"})}`:""}`}</span>`;
   $("#bill-prices").innerHTML=`<tr><th>Feature</th><th class="num">Credits</th></tr>`+Object.values(d.prices).map(p=>`<tr><td>${esc(p.label)}</td><td class="num">${fmtN(p.credits)} <span style="color:var(--muted)">/ ${esc(p.unit)}</span></td></tr>`).join("");
-  $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div><span>${fmtN(p.monthly_credits)} credits every month</span><span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>
+  $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div>${p.monthly_credits?`<span>${fmtN(p.monthly_credits)} credits every month</span><span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>`:`<span>${fmtN(p.signup_credits||0)} credits once, to try it out</span><span>No card or payment needed</span>`}
     ${planButton(k,p,u,d.payments.enabled)}</div>`).join("");
   const packs=Object.entries(d.packs||{}); $("#bill-packs-wrap").hidden=!d.payments.enabled||!packs.length;
   $("#bill-packs").innerHTML=packs.map(([k,p])=>`<div class="plan"><b>${esc(p.name)}</b><div class="price">₹${fmtN(p.price_inr)}</div><span>One-time · added to your balance right away</span><button class="btn btn-ghost" data-buy="${k}" data-kind="pack">Buy · ₹${fmtN(p.price_inr)}</button></div>`).join("");
@@ -1524,7 +1541,8 @@ $("#pay-close").onclick=()=>{$("#pay-modal").classList.remove("open");if($("#vie
 $("#pay-modal").onclick=e=>{if(e.target.id==="pay-modal")$("#pay-close").click()};
 async function renderAdminPayments(){
   let d; try{d=await api("/api/adminpayments?status="+$("#admin-pay-status").value)}catch(e){return}
-  const badge=$("#admin-badge"); badge.hidden=!d.waiting; badge.textContent=d.waiting;
+  const wa=d.wallet_alert&&(d.wallet_alert.out||d.wallet_alert.low), badge=$("#admin-badge");
+  badge.hidden=!d.waiting&&!wa; badge.textContent=d.waiting||"!"; badge.title=wa?"Sarvam wallet needs a recharge":"Payments waiting";
   $("#admin-payments").innerHTML=`<tr><th>When</th><th>User</th><th>Item</th><th class="num">Amount</th><th>Ref / UTR</th><th>Status</th><th>Actions</th></tr>`+(d.payments.length?d.payments.map(p=>`<tr data-pid="${p.id}">
     <td style="white-space:nowrap">${new Date(p.created_at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
     <td>${esc(p.email)}</td><td>${esc(p.label)}</td><td class="num"><b>₹${fmtN(p.amount_inr)}</b></td>
@@ -1538,6 +1556,26 @@ async function renderAdminPayments(){
   });
 }
 $("#admin-pay-status").onchange=renderAdminPayments;
+
+/* ---------- Sarvam wallet (admin) ---------- */
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:0});
+async function renderWallet(){
+  let w; try{w=await api("/api/sarvamwallet")}catch(e){return}
+  const m=w.last_30_days, est=w.estimate;
+  const alert=w.out_of_credits?`<div class="wallet-alert">Sarvam says your wallet is out of credits. Customers' requests are failing (their credits are refunded). Recharge on the Sarvam dashboard, then record it below.</div>`
+    :est===null?`<div class="wallet-alert warn">Enter your current Sarvam balance (Sarvam dashboard → Billing) to start tracking it.</div>`
+    :w.is_low?`<div class="wallet-alert">Sarvam balance is running low (below ${rs(w.low)}). Free trial usage is paused until you recharge; paying customers continue.</div>`:"";
+  $("#wallet-card").innerHTML=`${alert}<div class="wallet-top">
+    <div><div style="color:var(--muted);font-size:13px;font-weight:600">SARVAM WALLET · ESTIMATED</div><div class="big-num" style="color:${w.is_low||w.out_of_credits?"var(--err)":"var(--ink)"}">${est===null?"—":rs(est)}</div>
+      <div style="color:var(--muted);font-size:12.5px">${w.as_of?"since you entered it on "+new Date(w.as_of).toLocaleDateString([], {day:"numeric",month:"short"}):"not set yet"}</div></div>
+    <div class="wallet-stats"><div><b>${fmtN(m.credits_used)}</b><span>credits used · 30 days</span></div><div><b>${rs(m.sarvam_cost)}</b><span>Sarvam cost (max est.)</span></div>
+      <div><b>${rs(m.revenue)}</b><span>UPI revenue · 30 days</span></div><div><b style="color:${m.profit>=0?"var(--ok)":"var(--err)"}">${rs(m.profit)}</b><span>profit (min est.)</span></div></div></div>
+    <div class="wallet-form"><input class="txt" id="w-amt" inputmode="decimal" placeholder="Amount ₹"><button class="btn btn-brand" id="w-topup">I recharged Sarvam</button><button class="btn btn-ghost" id="w-bal">Set as current balance</button>
+      <span style="color:var(--muted);font-size:12.5px">Each credit used is counted at up to ₹${w.cost_per_credit.toFixed(5)} of Sarvam cost.</span></div>
+    <details class="wallet-rates"><summary>Sarvam rates (pay as you go, + 18% GST)</summary><table class="tbl">${w.rates.map(r=>`<tr><td>${esc(r.service)}</td><td>${esc(r.rate)}</td></tr>`).join("")}</table></details>`;
+  const save=kind=>e=>busy(e.currentTarget,"Saving…",async()=>{await api("/api/adminwallet",{kind,amount:$("#w-amt").value});toast(kind==="topup"?"Recharge recorded":"Balance updated");renderWallet();renderAdminPayments()});
+  $("#w-topup").onclick=save("topup"); $("#w-bal").onclick=save("balance");
+}
 
 /* ---------- admin page ---------- */
 let adminTimer=null;

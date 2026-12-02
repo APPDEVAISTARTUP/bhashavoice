@@ -38,7 +38,7 @@ client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 # The backend package reads its settings from the environment, so import it after .env is loaded.
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT))
-from backend import accounts, billing, db, payments  # noqa: E402
+from backend import accounts, billing, db, payments, wallet  # noqa: E402
 from backend.billing import Bill, InsufficientCredits, price  # noqa: E402
 
 CHAT_MODEL = "sarvam-105b-conversations"
@@ -323,7 +323,7 @@ def api_delete_voice(body):
 
 def api_stt(body):
     audio = base64.b64decode(body["audio"])
-    with Bill(_uid(), "stt_second", 30) as bill:  # clips are at most 30 s; settled to the real length below
+    with Bill(_uid(), "stt_second", 30, at_least=price("stt_second", 2)) as bill:  # clips are at most 30 s; settled to the real length below
         out = stt(audio, body.get("mime"), body.get("language_code", "unknown"),
                   body.get("mode", "transcribe"), bool(body.get("timestamps")))
         bill.settle(price("stt_second", out["seconds"]), units=round(out["seconds"], 2))
@@ -334,7 +334,8 @@ def api_stt(body):
 def api_dub(body):
     """Voice translation: speech (any Indian language) -> text -> translated text -> speech."""
     target = body.get("target_language_code", "en-IN")
-    with Bill(_uid(), "dub_clip_second", amount=price("dub_clip_second", 30) + price("tts_char", 600)) as bill:
+    with Bill(_uid(), "dub_clip_second", amount=price("dub_clip_second", 30) + price("tts_char", 600),
+              at_least=price("dub_clip_second", 2) + price("tts_char", 30)) as bill:
         heard = stt(base64.b64decode(body["audio"]), body.get("mime"), body.get("source_language_code", "unknown"))
         source = heard["language_code"] or "hi-IN"
         translated = translate(heard["transcript"], source, target)
@@ -351,7 +352,8 @@ def api_agent(body):
     history = body.get("history") or []
     speak = body.get("speak", True)
     estimate = (price("stt_second", 30) if body.get("audio") else 0) + price("agent_turn") + (price("tts_char", 600) if speak else 0)
-    with Bill(_uid(), "agent_turn", amount=estimate) as bill:
+    with Bill(_uid(), "agent_turn", amount=estimate,
+              at_least=price("agent_turn") + (price("stt_second", 2) if body.get("audio") else 0)) as bill:
         seconds = 0
         if body.get("audio"):
             heard = stt(base64.b64decode(body["audio"]), body.get("mime"))
@@ -671,7 +673,9 @@ def _dub_call(method, path):
     j = r.json() if r.content else {}
     if r.status_code >= 400:
         msg = j.get("message") or (j.get("error") or {}).get("message") if isinstance(j, dict) else None
-        raise RuntimeError(msg or f"Dubbing service error ({r.status_code}).")
+        err = RuntimeError(msg or f"Dubbing service error ({r.status_code}).")
+        err.status_code = r.status_code
+        raise err
     return j.get("data") or {}
 
 
@@ -838,7 +842,8 @@ def api_payments(_):
 def api_admin_payments(query):
     _admin()
     return {"payments": payments.admin_list(query.get("status") or "submitted"),
-            "waiting": db.one("SELECT count(*) AS n FROM payments WHERE status = 'submitted'")["n"]}
+            "waiting": db.one("SELECT count(*) AS n FROM payments WHERE status = 'submitted'")["n"],
+            "wallet_alert": wallet.alert()}
 
 
 def api_admin_payment(body):
@@ -877,6 +882,7 @@ def _admin():
     user = _user()
     if not user or not user["is_admin"]:
         raise PermissionError("Admins only.")
+    return user
 
 
 def api_admin_users(query):
@@ -933,6 +939,15 @@ AUTH_HEADER = contextvars.ContextVar("authorization", default="")
 STALE_JOB_DAYS = 3
 
 
+def api_admin_wallet(_):
+    _admin()
+    return wallet.status()
+
+
+def api_admin_wallet_record(body):
+    return wallet.record(_admin(), body.get("kind"), body.get("amount"), body.get("note") or "")
+
+
 def api_cron(_):
     """Clean up abandoned uploads and old throttle rows, and settle background jobs nobody reopened.
     Allowed for Vercel Cron (Authorization: Bearer CRON_SECRET) or a signed-in admin."""
@@ -971,6 +986,8 @@ def api_cron(_):
 
 # ================================================================ routing
 CLIENT_IP = contextvars.ContextVar("ip", default="")
+AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
+             "/api/stt", "/api/dub", "/api/agent"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout", "/api/cron"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
@@ -978,11 +995,12 @@ ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_sa
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
           "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
-          "/api/adminpayment": api_admin_payment}
+          "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
               "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
               "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron,
-              "/api/payment": api_pay_show, "/api/payments": api_payments, "/api/adminpayments": api_admin_payments}
+              "/api/payment": api_pay_show, "/api/payments": api_payments, "/api/adminpayments": api_admin_payments,
+              "/api/sarvamwallet": api_admin_wallet}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1027,6 +1045,10 @@ class Handler(BaseHTTPRequestHandler):
                 limit = (900, "up") if route == "/api/upload" else (120, "rq")
                 if not accounts.allow(f"{limit[1]}:{user['id']}", limit[0], 60):
                     return self._send(429, {"error": "Too many requests. Please slow down for a minute."})
+            if (user and method == "POST" and route in AI_ROUTES and user["plan"] == "free"
+                    and not user.get("is_admin") and wallet.free_paused()):
+                return self._send(503, {"error": "Free trial usage is paused right now because of high demand. "
+                                                 "Buy a plan or a top-up pack on the Billing page to keep going."})
             result = fn(arg() if callable(arg) else arg)
             payload, headers = result if isinstance(result, tuple) else (result, {})
             headers = dict(headers or {})
@@ -1069,6 +1091,14 @@ class Handler(BaseHTTPRequestHandler):
     @staticmethod
     def _error(e):
         status = getattr(e, "status_code", 500) or 500
+        if status == 402 or "insufficient_quota" in str(getattr(e, "body", "") or e):
+            print("Sarvam wallet is out of credits:", repr(e)[:300])
+            try:
+                wallet.mark_out_of_credits()
+            except Exception:
+                pass
+            return 503, {"error": "BhashaVoice is briefly unavailable. Your credits were not used, "
+                                  "please try again in a little while."}
         detail = getattr(e, "body", None)
         if isinstance(detail, dict):
             err = detail.get("error") or {}

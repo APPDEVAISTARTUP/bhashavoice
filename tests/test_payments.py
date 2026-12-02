@@ -71,7 +71,7 @@ def test_unrenewed_plan_falls_back_to_free(make_user):
     db.execute("UPDATE users SET credits = 5, period_start = now() - interval '31 days', "
                "plan_expires_at = now() - interval '1 day' WHERE email = 'r@example.com'")
     u = me(user)
-    assert u["plan"] == "free" and u["credits"] == billing.PLANS["free"]["monthly_credits"]
+    assert u["plan"] == "free" and u["credits"] == 5  # trial credits never refill
 
 
 def test_deleting_an_account_keeps_payment_records(make_user):

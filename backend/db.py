@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS credit_ledger (
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS credit_ledger_user_idx ON credit_ledger (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS credit_ledger_time_idx ON credit_ledger (created_at);
 CREATE TABLE IF NOT EXISTS jobs (
     id              text PRIMARY KEY,     -- Sarvam job id
     user_id         uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -97,6 +98,19 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS auth_attempts_key_idx ON auth_attempts (key, created_at DESC);
+CREATE TABLE IF NOT EXISTS sarvam_wallet (
+    id         bigserial PRIMARY KEY,
+    kind       text NOT NULL CHECK (kind IN ('balance', 'topup')),
+    amount_inr numeric(12, 2) NOT NULL,
+    note       text NOT NULL DEFAULT '',
+    created_by text,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS app_flags (
+    key        text PRIMARY KEY,
+    value      jsonb NOT NULL DEFAULT '{}',
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS rate_limits (
     key          text PRIMARY KEY,
     window_start timestamptz NOT NULL,

@@ -6,13 +6,17 @@ credit_ledger row with the balance after the change.
 """
 
 import math
+import os
 from datetime import timedelta
 
 from . import db
 
-# Monthly credit allowance per plan. Prices are display-only until payments are added.
+# Free accounts get a one-time trial grant at sign-up and no monthly refill.
+SIGNUP_CREDITS = int(os.environ.get("FREE_SIGNUP_CREDITS") or 250)
+
+# Monthly credit allowance per paid plan (bought by UPI, see payments.py).
 PLANS = {
-    "free":    {"name": "Free",    "monthly_credits": 10_000,    "price_inr": 0},
+    "free":    {"name": "Free",    "monthly_credits": 0,         "price_inr": 0, "signup_credits": SIGNUP_CREDITS},
     "starter": {"name": "Starter", "monthly_credits": 100_000,   "price_inr": 499},
     "creator": {"name": "Creator", "monthly_credits": 500_000,   "price_inr": 1_999},
     "pro":     {"name": "Pro",     "monthly_credits": 2_000_000, "price_inr": 5_999},
@@ -25,16 +29,40 @@ PACKS = {
     "pack_60k": {"name": "60,000 credits", "credits": 60_000, "price_inr": 249},
 }
 
-# What each feature costs, in credits. Tune these against the Sarvam bill.
+# What each feature costs, in credits. Set from Sarvam's pay-as-you-go rates (+18% GST) so that
+# no feature costs us more than SARVAM_COST_PER_CREDIT for each credit it charges:
+#   Bulbul v3 TTS    Rs 3.00 / 1,000 chars  -> 1 credit per character   (Rs 0.00354 / credit)
+#   Cloned voice TTS Rs 2.00 / 1,000 chars  -> 2 credits per character  (Rs 0.00118 / credit)
+#   Speech to text   Rs 0.49-0.59 / minute  -> 5 credits per second     (Rs 0.0023 / credit)
+#   Voice translate  STT + translation (Rs 2.00 / 1,000 chars, ~13 chars/s) -> 15 credits per second
+#   Agent reply      sarvam-105b Rs 10 in / Rs 25 out per 1M tokens + language id -> 20 credits
+#   Video dubbing    Rs 40 / minute per language -> 250 credits per second (Rs 0.00315 / credit)
 PRICES = {
     "tts_char":           {"credits": 1,   "unit": "character",          "label": "Text to Speech"},
     "clone_char":         {"credits": 2,   "unit": "character",          "label": "Cloned voice speech"},
     "save_voice":         {"credits": 1000, "unit": "voice",             "label": "Save to My Voices"},
     "stt_second":         {"credits": 5,   "unit": "second of audio",    "label": "Speech to Text"},
-    "dub_clip_second":    {"credits": 10,  "unit": "second of audio",    "label": "Voice translate (plus speech characters)"},
+    "dub_clip_second":    {"credits": 15,  "unit": "second of audio",    "label": "Voice translate (plus speech characters)"},
     "agent_turn":         {"credits": 20,  "unit": "reply",              "label": "Voice Agent reply (plus speech)"},
-    "video_dub_second":   {"credits": 40,  "unit": "second per language", "label": "Video dubbing"},
+    "video_dub_second":   {"credits": 250, "unit": "second per language", "label": "Video dubbing"},
 }
+
+
+# Upper bound of what one spent credit costs on the Sarvam bill (Bulbul v3 incl. GST). Used to
+# estimate the Sarvam wallet balance; most features cost less than this per credit.
+SARVAM_COST_PER_CREDIT = 3.0 / 1000 * 1.18
+
+# Sarvam pay-as-you-go rates (excl. GST), shown to admins next to the wallet estimate.
+SARVAM_RATES = [
+    ("Text to Speech (Bulbul v3)", "Rs 3.00 / 1,000 characters"),
+    ("Text to Speech (Bulbul v4 Flash)", "Rs 2.00 / 1,000 characters"),
+    ("Cloned voice speech", "Rs 2.00 / 1,000 characters"),
+    ("Speech to Text", "Rs 0.49 / minute (Rs 0.59 with speakers)"),
+    ("Translation", "Rs 2.00 / 1,000 characters"),
+    ("Language detection", "Rs 0.35 / 1,000 characters"),
+    ("Chat (sarvam-105b)", "Rs 10 in / Rs 25 out per 1M tokens"),
+    ("Dubbing", "Rs 40 / minute per language"),
+]
 
 
 def price(key, units=1):
@@ -45,7 +73,7 @@ class InsufficientCredits(Exception):
     def __init__(self, needed, balance):
         self.needed, self.balance = needed, balance
         super().__init__(f"Not enough credits: this needs {needed:,} and you have {max(balance, 0):,}. "
-                         "Your credits refill every 30 days, or ask for a plan upgrade.")
+                         "Buy a plan or a top-up pack on the Billing page.")
 
 
 def _apply(c, user_id, delta, kind, feature=None, units=None, ref=None, note=None, guard=True):
@@ -104,16 +132,26 @@ class Bill:
             bill.settle(price("tts_char", actual_units), units=actual_units)   # optional
     """
 
-    def __init__(self, user_id, feature, units=1, amount=None, ref=None):
+    def __init__(self, user_id, feature, units=1, amount=None, ref=None, at_least=None):
         self.user_id, self.feature, self.units, self.ref = user_id, feature, units, ref
         self.amount = amount if amount is not None else price(feature, units)
+        # When the up-front amount is only a worst-case guess (e.g. a clip of unknown length), a
+        # balance of at least `at_least` is enough to start: we hold what there is and settle after.
+        self.at_least = min(at_least, self.amount) if at_least else None
         self.charged = 0
         self.balance = None
 
     def __enter__(self):
         if self.user_id:
-            self.balance = change(self.user_id, -self.amount, "usage", self.feature, self.units, self.ref)
-            self.charged = self.amount
+            amount = self.amount
+            try:
+                self.balance = change(self.user_id, -amount, "usage", self.feature, self.units, self.ref)
+            except InsufficientCredits as e:
+                if not self.at_least or e.balance < self.at_least:
+                    raise InsufficientCredits(self.at_least or amount, e.balance) from None
+                amount = e.balance
+                self.balance = change(self.user_id, -amount, "usage", self.feature, self.units, self.ref)
+            self.charged = amount
         return self
 
     def settle(self, amount, units=None, feature=None):

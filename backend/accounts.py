@@ -122,10 +122,10 @@ def _hash(password, salt):
 
 
 def _create_user(c, uid, email, name, salt, pw_hash):
-    allowance = billing.PLANS["free"]["monthly_credits"]
+    allowance = billing.SIGNUP_CREDITS
     user = c.execute(f"INSERT INTO users (id, email, name, pw_salt, pw_hash, is_admin, credits) VALUES (%s, %s, %s, %s, %s, %s, 0) "
                      f"RETURNING {USER_COLS}", (uid, email, name, salt, pw_hash, email in ADMIN_EMAILS)).fetchone()
-    user["credits"] = billing._apply(c, uid, allowance, "grant", note="Welcome credits (Free plan)")
+    user["credits"] = billing._apply(c, uid, allowance, "grant", note="Free trial credits")
     return user
 
 

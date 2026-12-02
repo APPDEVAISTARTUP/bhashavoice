@@ -28,7 +28,7 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 
 ## Credits
 
-Prices (`backend/billing.py` → `PRICES`) and plans (`PLANS`) are plain Python dicts; tune them against your Sarvam bill.
+Prices (`backend/billing.py` → `PRICES`) and plans (`PLANS`) are plain Python dicts. They are set from Sarvam's pay-as-you-go rates plus 18% GST so that no credit costs more than about ₹0.0035 on the Sarvam bill (the rate table is in a comment above `PRICES`).
 
 | Feature | Credits |
 |---|---|
@@ -36,16 +36,17 @@ Prices (`backend/billing.py` → `PRICES`) and plans (`PLANS`) are plain Python 
 | Cloned voice speech | 2 per character |
 | Save a voice | 1,000 |
 | Speech to text (clips and long files) | 5 per second of audio |
-| Voice translate | 10 per second + 1 per spoken character |
+| Voice translate | 15 per second + 1 per spoken character |
 | Voice agent | 20 per reply + speech |
-| Video dubbing | 40 per second per language |
+| Video dubbing | 250 per second per language |
 
 How charging works:
 
 - Quick requests are charged up front and refunded automatically if they fail; STT, voice translate and agent replies are then settled to the real audio length.
 - Long transcriptions and video dubbing reserve credits for the measured file length, then settle to the actual length once the job finishes (exactly once, however often its status is polled).
 - Balances only change through a guarded `UPDATE` plus a `credit_ledger` row in the same transaction, so parallel requests cannot overspend.
-- Each plan refills to its monthly allowance every 30 days (unused credits don't roll over).
+- New accounts get a one-time trial of `FREE_SIGNUP_CREDITS` (default 250). Paid plans refill to their monthly allowance every 30 days (unused credits don't roll over).
+- All calls run on one Sarvam account. The Admin page tracks its balance: enter the balance from the Sarvam dashboard (or each recharge) and it estimates what is left from credits spent. Below `SARVAM_LOW_BALANCE` (default ₹300) free-trial usage pauses so the rest is kept for paying customers. If Sarvam replies "out of credits", users see a friendly error, their credits are refunded, and the Admin page shows an alert until you record a recharge.
 
 ## Run locally
 

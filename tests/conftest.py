@@ -24,11 +24,12 @@ os.environ["CRON_SECRET"] = "cron-test"
 os.environ["UPI_ID"] = "bhashavoice@testupi"
 os.environ["UPI_NAME"] = "BhashaVoice Test"
 os.environ.pop("BLOB_READ_WRITE_TOKEN", None)
+os.environ.setdefault("FREE_SIGNUP_CREDITS", "10000")  # roomy balance for the API tests
 os.environ.setdefault("DATABASE_URL", "postgresql://bv:bv@127.0.0.1:5432/bhashavoice_test")
 sys.path.insert(0, str(ROOT))
 
 from api import index  # noqa: E402
-from backend import db  # noqa: E402
+from backend import wallet, db  # noqa: E402
 from server import LocalHandler  # noqa: E402
 
 FAKE_MP3 = b"ID3" + b"\x00" * 64
@@ -58,7 +59,7 @@ class FakeSarvam:
 
     def tts(self, **kw):
         if self.fail_tts:
-            raise RuntimeError("Sarvam is down")
+            raise self.fail_tts if isinstance(self.fail_tts, Exception) else RuntimeError("Sarvam is down")
         return NS(audios=[base64.b64encode(FAKE_MP3).decode()])
 
     def stt(self, **kw):
@@ -106,6 +107,7 @@ def fresh_db(tmp_path, monkeypatch):
     c.execute("CREATE SCHEMA public")
     db._schema_ready = False
     db.ensure_schema()
+    wallet._cache["at"] = 0
     yield
 
 
