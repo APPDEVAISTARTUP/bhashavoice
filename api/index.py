@@ -355,11 +355,14 @@ def api_interpret(body):
         raise ValueError("Pick two different languages.")
     with Bill(_uid(), "interpret_second", amount=price("interpret_second", 30) + price("tts_char", 600),
               at_least=price("interpret_second", 2) + price("tts_char", 30)) as bill:
-        heard = stt(base64.b64decode(body["audio"]), body.get("mime"), "unknown")
+        hint = body.get("side") if body.get("side") in ("a", "b") else None
+        heard = stt(base64.b64decode(body["audio"]), body.get("mime"),
+                    {"a": lang_a, "b": lang_b}[hint] if hint else "unknown")
         text = (heard["transcript"] or "").strip()
         spoken = heard["language_code"]
-        # Whoever did not speak language B is taken to be person A (covers Hinglish, accents, etc.).
-        side = "b" if spoken == lang_b else "a"
+        # Tap-to-talk says who spoke. Otherwise whoever did not speak language B is taken to be
+        # person A (covers Hinglish, accents, etc.).
+        side = hint or ("b" if spoken == lang_b else "a")
         source, target = (lang_b, lang_a) if side == "b" else (lang_a, lang_b)
         if not text:
             bill.settle(price("interpret_second", heard["seconds"]), units=round(heard["seconds"], 2))

@@ -369,6 +369,11 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .bridge-stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 0 22px}
 .bridge-status{font-weight:700;font-size:16px}
 .bridge-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.bridge-ptt{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(520px,100%);margin-top:6px}
+.ptt{height:54px;border-radius:16px;font-weight:700;font-size:15px;border:2px solid;cursor:pointer;background:var(--panel)}
+.ptt.a{border-color:var(--brand-line);color:var(--brand)}.ptt.b{border-color:#cfe0ff;color:#2563eb}
+.ptt.rec{color:#fff;animation:breathe 1.1s ease-in-out infinite}.ptt.a.rec{background:var(--brand);border-color:var(--brand)}.ptt.b.rec{background:#2563eb;border-color:#2563eb}
+.ptt:disabled{opacity:.5;cursor:default}
 .bridge-log{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px;max-height:520px;overflow-y:auto}
 .bridge-empty{color:var(--muted);text-align:center;font-size:14px;padding:10px}
 .bubble{max-width:78%;border-radius:18px;padding:12px 16px;border:1px solid var(--line)}
@@ -850,6 +855,8 @@ pre.code .k{color:#ff9a5c}
         <div class="orb" id="br-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg></div>
         <div class="bridge-status" id="br-status">Ready when you are</div>
         <div class="bridge-acts"><button class="btn btn-brand" id="br-start" type="button">Start conversation</button><button class="btn btn-ghost" id="br-pause" type="button" hidden>Pause</button><button class="btn call-end" id="br-end" type="button" hidden>End</button></div>
+        <div class="bridge-ptt"><button class="ptt a" id="br-ptt-a" type="button"></button><button class="ptt b" id="br-ptt-b" type="button"></button></div>
+        <span class="note" style="font-size:12.5px;color:var(--muted)">Auto mode listens for both of you. If it doesn't pick you up, tap your button, speak, and tap it again to send.</span>
         <span class="note" id="br-cost" style="font-size:12.5px;color:var(--muted)"></span>
       </div>
       <div class="bridge-log" id="br-log"><div class="bridge-empty">Put the phone between you and tap <b>Start conversation</b>. BhashaVoice works out who is speaking from the language.</div></div>
@@ -1658,24 +1665,30 @@ function initBridge(){
   const pick=(id,v,fb)=>{const s=$(id);s.value=[...s.options].some(o=>o.value===v)?v:fb};
   pick("#br-lang-a",saved.a,"hi-IN"); pick("#br-lang-b",saved.b,"ta-IN");
   pick("#br-voice-a",saved.va,"shubh"); pick("#br-voice-b",saved.vb,"ritu");
-  const save=()=>{try{localStorage.setItem("bv-bridge",JSON.stringify({a:$("#br-lang-a").value,b:$("#br-lang-b").value,va:$("#br-voice-a").value,vb:$("#br-voice-b").value}))}catch(e){}};
+  const pttLabel=()=>{if(Bridge.manual)return;$("#br-ptt-a").textContent="🎤 Person 1 · "+name($("#br-lang-a").value);$("#br-ptt-b").textContent="🎤 Person 2 · "+name($("#br-lang-b").value)};
+  const save=()=>{pttLabel();try{localStorage.setItem("bv-bridge",JSON.stringify({a:$("#br-lang-a").value,b:$("#br-lang-b").value,va:$("#br-voice-a").value,vb:$("#br-voice-b").value}))}catch(e){}};
   ["#br-lang-a","#br-lang-b","#br-voice-a","#br-voice-b"].forEach(id=>$(id).onchange=save);
   $("#br-swap").onclick=()=>{const a=$("#br-lang-a").value;$("#br-lang-a").value=$("#br-lang-b").value;$("#br-lang-b").value=a;save()};
   if(USER) $("#br-cost").textContent=`${fmtN(cost("interpret_second"))} credits per second of speech, plus ${fmtN(cost("tts_char"))} per character spoken back`;
   const orb=$("#br-orb"), log=$("#br-log");
   const setState=(s,t)=>{Bridge.state=s;orb.className="orb "+s;$("#br-status").textContent=t};
   const name=c=>(LANG[c]||{}).name||c;
+  pttLabel();
 
   async function start(){
-    if(Bridge.active) return;
+    if(Bridge.active) return true;
     if($("#br-lang-a").value===$("#br-lang-b").value) return toast("Pick two different languages.",true);
     if(Call.active) $("#call-end").click();
     let stream;
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-    catch(e){toast("Microphone unavailable: "+e.message,true);return}
+    catch(e){toast("Microphone unavailable: "+e.message+". Allow the microphone for this site and try again.",true);return false}
     const ctx=new (window.AudioContext||window.webkitAudioContext)(), src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(2048,1,1);
     src.connect(proc); proc.connect(ctx.destination);
-    Object.assign(Bridge,{active:true,paused:false,stream,ctx,proc,pre:[],cur:[],hot:0,quiet:0,dur:0,floor:0.008,calib:0,player:null});
+    try{if(ctx.state!=="running") await ctx.resume()}catch(e){}  // phones start audio suspended
+    // Phones only let a page play sound it started during a tap: unlock one player now, reuse it later.
+    if(!Bridge.audio){Bridge.audio=new Audio();Bridge.audio.src=URL.createObjectURL(encodeWAV(new Float32Array(800),16000));Bridge.audio.play().catch(()=>{})}
+    Object.assign(Bridge,{active:true,paused:false,stream,ctx,proc,pre:[],cur:[],hot:0,quiet:0,dur:0,floor:0.004,calib:0,frames:0,peak:0,manual:null});
+    setTimeout(()=>{if(Bridge.active&&(!Bridge.frames||Bridge.peak<.003))toast("No sound is reaching the microphone. Check the mic permission, or use the tap-to-talk buttons.",true)},3500);
     $("#br-start").hidden=true; $("#br-pause").hidden=false; $("#br-end").hidden=false; $("#br-pause").textContent="Pause";
     $$(".bridge-setup select,#br-swap").forEach(e=>e.disabled=true);
     const empty=log.querySelector(".bridge-empty"); if(empty) empty.remove();
@@ -1684,13 +1697,18 @@ function initBridge(){
     proc.onaudioprocess=ev=>{
       if(!Bridge.active) return;
       const x=ev.inputBuffer.getChannelData(0); let sum=0; for(let i=0;i<x.length;i++) sum+=x[i]*x[i];
-      const rms=(Bridge.paused||Bridge.state==="thinking"||Bridge.state==="speaking")?0:Math.sqrt(sum/x.length);
-      orb.style.setProperty("--lvl",(1+Math.min(.35,rms*6)).toFixed(3));
-      if(Bridge.calib<12){Bridge.calib++;Bridge.floor=Math.max(.004,(Bridge.floor*(Bridge.calib-1)+rms)/Bridge.calib);return}
-      if(Bridge.paused||Bridge.state==="thinking"||Bridge.state==="speaking") return;
+      Bridge.frames++;
+      const busy=Bridge.state==="thinking"||Bridge.state==="speaking";
+      const rms=(Bridge.paused&&!Bridge.manual)||busy?0:Math.sqrt(sum/x.length);
+      Bridge.peak=Math.max(Bridge.peak,rms);
+      orb.style.setProperty("--lvl",(1+Math.min(.35,rms*8)).toFixed(3));
+      if(busy) return;
       const n=Math.floor(x.length/ratio), d=new Float32Array(n);
       for(let i=0;i<n;i++){let a=0,c=0;for(let j=Math.floor(i*ratio);j<Math.floor((i+1)*ratio)&&j<x.length;j++){a+=x[j];c++}d[i]=c?a/c:0}
-      const TH=Math.max(.02,Bridge.floor*3.2), TH_END=Math.max(.012,Bridge.floor*2);
+      if(Bridge.manual){Bridge.cur.push(d);Bridge.dur+=frameSec;if(Bridge.dur>28)stopManual();return}  // tap-to-talk
+      if(Bridge.paused) return;
+      if(Bridge.calib<8){Bridge.calib++;Bridge.floor=Math.min(.02,Math.max(.002,(Bridge.floor*(Bridge.calib-1)+rms)/Bridge.calib));return}
+      const TH=Math.max(.01,Bridge.floor*2.6), TH_END=Math.max(.006,Bridge.floor*1.7);
       if(Bridge.state==="listening"){
         Bridge.pre.push(d); if(Bridge.pre.length>9) Bridge.pre.shift();
         Bridge.hot=rms>TH?Bridge.hot+1:0;
@@ -1701,15 +1719,33 @@ function initBridge(){
         if((Bridge.quiet>.9&&Bridge.dur>.5)||Bridge.dur>25) turn();
       }
     };
+    return true;
   }
-  async function turn(){
+  async function tapToTalk(side){
+    if(Bridge.manual===side) return stopManual();
+    if(Bridge.manual||Bridge.state==="thinking") return;
+    if(!Bridge.active&&!(await start())) return;
+    if(Bridge.player) Bridge.player.pause();
+    Object.assign(Bridge,{manual:side,cur:[],dur:0});
+    const btn=$("#br-ptt-"+side); btn.classList.add("rec"); btn.textContent="■ Tap to send";
+    $("#br-ptt-"+(side==="a"?"b":"a")).disabled=true;
+    setState("capturing",`Recording Person ${side==="a"?1:2}… tap again to send`);
+  }
+  function stopManual(){
+    const side=Bridge.manual; if(!side) return;
+    Bridge.manual=null; $$(".ptt").forEach(b=>{b.classList.remove("rec");b.disabled=false}); pttLabel();
+    if(Bridge.dur<.4){Bridge.cur=[];setState("listening","Too short. Tap and speak a bit longer.");return}
+    turn(side);
+  }
+  async function turn(side){
     const parts=Bridge.cur; Bridge.cur=[]; setState("thinking","Translating…");
     const total=parts.reduce((n,p)=>n+p.length,0), all=new Float32Array(total); let o=0; parts.forEach(p=>{all.set(p,o);o+=p.length});
     try{
       const r=await api("/api/interpret",{audio:await blobToB64(encodeWAV(all,16000)),mime:"audio/wav",
-        lang_a:$("#br-lang-a").value,lang_b:$("#br-lang-b").value,voice_a:$("#br-voice-a").value,voice_b:$("#br-voice-b").value});
+        lang_a:$("#br-lang-a").value,lang_b:$("#br-lang-b").value,voice_a:$("#br-voice-a").value,voice_b:$("#br-voice-b").value,side});
       if(!Bridge.active) return;
-      if(r.translated_text){
+      if(!r.translated_text) toast("Didn't catch that. Please speak again a little louder.");
+      else{
         const url=URL.createObjectURL(new Blob([b64ToBytes(r.audio)],{type:"audio/mpeg"}));
         addBubble(r,url);
         setState("speaking",`Speaking in ${name(r.target_language_code)}…`);
@@ -1718,7 +1754,8 @@ function initBridge(){
     }catch(e){if(Bridge.active)toast(e.message,true)}
     if(Bridge.active) setState("listening",Bridge.paused?"Paused":"Listening…");
   }
-  function play(url){return new Promise(res=>{const a=new Audio(url);Bridge.player=a;a.onended=a.onerror=a.onpause=()=>{Bridge.player=null;res()};a.play().catch(res)})}
+  function play(url){return new Promise(res=>{const a=Bridge.audio||new Audio();a.onended=a.onerror=a.onpause=()=>{Bridge.player=null;res()};
+    Bridge.player=a;a.src=url;a.play().catch(()=>{Bridge.player=null;toast("Tap ▶ Play again to hear the translation.");res()})})}
   function addBubble(r,url){
     const b=document.createElement("div"); b.className="bubble "+r.side;
     b.innerHTML=`<div class="orig">${esc(r.source_text)}</div><div class="tr" lang="${esc((r.target_language_code||"").slice(0,2))}">${esc(r.translated_text)}</div>
@@ -1727,7 +1764,8 @@ function initBridge(){
     log.appendChild(b); log.scrollTop=log.scrollHeight;
   }
   function end(){
-    if(!Bridge.active) return; Bridge.active=false;
+    if(!Bridge.active) return; Bridge.active=false; Bridge.manual=null;
+    $$(".ptt").forEach(b=>{b.classList.remove("rec");b.disabled=false}); pttLabel();
     if(Bridge.player) Bridge.player.pause();
     try{Bridge.proc.disconnect();Bridge.ctx.close();Bridge.stream.getTracks().forEach(t=>t.stop())}catch(e){}
     $("#br-start").hidden=false; $("#br-pause").hidden=true; $("#br-end").hidden=true;
@@ -1735,6 +1773,7 @@ function initBridge(){
     setState("","Conversation ended. Start again any time.");
   }
   $("#br-start").onclick=start; $("#br-end").onclick=end;
+  $("#br-ptt-a").onclick=()=>tapToTalk("a"); $("#br-ptt-b").onclick=()=>tapToTalk("b");
   $("#br-pause").onclick=()=>{Bridge.paused=!Bridge.paused;$("#br-pause").textContent=Bridge.paused?"Resume":"Pause";if(Bridge.state==="listening"||Bridge.state==="capturing"){Bridge.cur=[];setState("listening",Bridge.paused?"Paused":"Listening…")}};
   return {end};
 }
