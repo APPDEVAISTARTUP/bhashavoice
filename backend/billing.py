@@ -51,6 +51,7 @@ PRICES = {
     "save_voice":         {"credits": 1000, "unit": "voice",             "label": "Save to My Voices"},
     "stt_second":         {"credits": 5,   "unit": "second of audio",    "label": "Speech to Text"},
     "dub_clip_second":    {"credits": 15,  "unit": "second of audio",    "label": "Voice translate (plus speech characters)"},
+    "interpret_second":   {"credits": 15,  "unit": "second of speech",   "label": "Live interpreter (plus speech characters)"},
     "agent_turn":         {"credits": 20,  "unit": "reply",              "label": "Voice Agent reply (plus speech)"},
     "video_dub_second":   {"credits": 250, "unit": "second per language", "label": "Video dubbing"},
 }

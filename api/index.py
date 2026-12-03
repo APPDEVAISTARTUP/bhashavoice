@@ -347,6 +347,32 @@ def api_dub(body):
             "audio": b64(audio), "mime": "audio/mpeg", "credits_used": bill.charged}
 
 
+def api_interpret(body):
+    """Bhasha Bridge, one turn of a two-language conversation: hear who spoke (language A or B),
+    translate into the other person's language and speak it in that speaker's voice."""
+    lang_a, lang_b = body.get("lang_a"), body.get("lang_b")
+    if lang_a not in TTS_LANGS or lang_b not in TTS_LANGS or lang_a == lang_b:
+        raise ValueError("Pick two different languages.")
+    with Bill(_uid(), "interpret_second", amount=price("interpret_second", 30) + price("tts_char", 600),
+              at_least=price("interpret_second", 2) + price("tts_char", 30)) as bill:
+        heard = stt(base64.b64decode(body["audio"]), body.get("mime"), "unknown")
+        text = (heard["transcript"] or "").strip()
+        spoken = heard["language_code"]
+        # Whoever did not speak language B is taken to be person A (covers Hinglish, accents, etc.).
+        side = "b" if spoken == lang_b else "a"
+        source, target = (lang_b, lang_a) if side == "b" else (lang_a, lang_b)
+        if not text:
+            bill.settle(price("interpret_second", heard["seconds"]), units=round(heard["seconds"], 2))
+            return {"side": side, "source_text": "", "translated_text": "", "credits_used": bill.charged}
+        translated = translate(text, spoken if spoken and spoken != target else source, target)
+        voice = body.get("voice_b" if side == "b" else "voice_a") or ("ritu" if side == "b" else "shubh")
+        audio = tts(translated, target, voice if VOICE_MODEL.get(voice) == "bulbul:v3" else "shubh")
+        bill.settle(price("interpret_second", heard["seconds"]) + price("tts_char", len(translated)),
+                    units=round(heard["seconds"], 2))
+    return {"side": side, "source_text": text, "source_language_code": source, "translated_text": translated,
+            "target_language_code": target, "audio": b64(audio), "mime": "audio/mpeg", "credits_used": bill.charged}
+
+
 def api_agent(body):
     """One conversational turn: (voice or text) -> Sarvam LLM -> spoken reply."""
     history = body.get("history") or []
@@ -1030,13 +1056,13 @@ def api_cron(_):
 # ================================================================ routing
 CLIENT_IP = contextvars.ContextVar("ip", default="")
 AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
-             "/api/stt", "/api/dub", "/api/agent"}
+             "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
-          "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
+          "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/hidejob": api_hide_job,
           "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}

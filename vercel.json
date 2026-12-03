@@ -22,7 +22,7 @@
       "destination": "/landing.html"
     },
     {
-      "source": "/:page(text-to-speech|voice-cloning|dubbing|speech-to-text|voice-agent|voices|projects|billing|developers|admin)",
+      "source": "/:page(text-to-speech|voice-cloning|dubbing|speech-to-text|voice-agent|interpreter|voices|projects|billing|developers|admin)",
       "destination": "/app.html"
     }
   ],

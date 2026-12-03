@@ -43,6 +43,7 @@ class FakeSarvam:
         self.voices = {}
         self.fail_tts = False
         self.stt_seconds = 4.0
+        self.stt_lang = "hi-IN"
         self.jobs = {}
         self.text_to_speech = NS(convert=self.tts)
         self.speech_to_text = NS(transcribe=self.stt)
@@ -64,7 +65,7 @@ class FakeSarvam:
         return NS(audios=[base64.b64encode(FAKE_MP3).decode()])
 
     def stt(self, **kw):
-        return NS(transcript="नमस्ते", language_code="hi-IN", language_probability=0.99,
+        return NS(transcript="नमस्ते", language_code=self.stt_lang, language_probability=0.99,
                   timestamps=NS(words=["नमस्ते"], start_time_seconds=[0.0], end_time_seconds=[self.stt_seconds]))
 
     def create_voice(self, file, name, language, **kw):

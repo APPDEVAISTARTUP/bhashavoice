@@ -104,6 +104,16 @@ section{padding:84px 0}
 .tool .go{margin-top:auto;padding-top:8px;color:var(--brand);font-weight:700;font-size:14.5px}
 .tool.wide{grid-column:span 1;background:linear-gradient(135deg,#1c1613,#2a1d14);color:#fff;border-color:#2a1d14}
 .tool.wide p{color:rgba(255,255,255,.8)}.tool.wide .ic{background:rgba(255,106,26,.2)}
+.tool.featured{grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;background:linear-gradient(135deg,#1c1613,#3a2414);color:#fff;border-color:#3a2414;padding:30px}
+.tool.featured h3{font-size:24px;margin:8px 0}.tool.featured p{color:rgba(255,255,255,.82);font-size:16px}
+.tool.featured .new{display:inline-block;background:var(--brand);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 12px}
+.tool.featured .go{color:#ffa36b;display:block;margin-top:12px}
+.demo{display:grid;gap:12px}
+.say{border-radius:18px;padding:12px 16px;font-weight:600;font-size:16px;max-width:90%}
+.say small{display:block;font-size:11.5px;font-weight:600;opacity:.7;margin-top:2px}
+.say.a{background:rgba(255,106,26,.22);border:1px solid rgba(255,138,61,.45);justify-self:start;border-bottom-left-radius:6px}
+.say.b{background:rgba(96,140,255,.2);border:1px solid rgba(140,170,255,.45);justify-self:end;border-bottom-right-radius:6px}
+@media (max-width:720px){.tool.featured{grid-template-columns:1fr}}
 /* use cases */
 .uses{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .use-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -183,8 +193,13 @@ footer a:hover{color:var(--brand)}
 </div></div>
 
 <section id="tools"><div class="wrap">
-  <div class="sec-title"><h2>Everything you need for Indian-language audio</h2><p>Five tools in one place. Try each one free.</p></div>
+  <div class="sec-title"><h2>Everything you need for Indian-language audio</h2><p>Six tools in one place. Try each one free.</p></div>
   <div class="tools">
+    <a class="tool featured" href="/interpreter?signup=1" data-signup>
+      <div><span class="new">New</span><h3>Bhasha Bridge: live interpreter</h3>
+      <p>Two people, two languages, one phone. A Tamil speaker and a Hindi speaker just talk, and each hears the other in their own language, in seconds.</p>
+      <span class="go">Try a conversation →</span></div>
+      <div class="demo" aria-hidden="true"><div class="say a">नमस्ते भाई, यह सब्ज़ी कितने की है?<small>Hindi</small></div><div class="say b">வணக்கம், இந்த காய்கறி எவ்வளவு?<small>Tamil</small></div></div></a>
     <a class="tool" href="/text-to-speech?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
       <h3>Text to Speech</h3><p>Natural voices for narration, news, ads and stories. Pick a voice, style and speed, then download MP3.</p><span class="go">Try it free →</span></a>
     <a class="tool" href="/voice-cloning?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
@@ -242,6 +257,7 @@ footer a:hover{color:var(--brand)}
 <section id="faq" style="padding-top:0"><div class="wrap">
   <div class="sec-title"><h2>Questions</h2></div>
   <div class="faq">
+    <details><summary>How does the live interpreter work?</summary><p>Choose two languages, put the phone between you and tap Start. Speak one at a time: BhashaVoice hears which language was spoken, translates it and says it out loud in the other language. It costs credits per second of speech, like voice translation.</p></details>
     <details><summary>Which languages does BhashaVoice support?</summary><p>Voices in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia, including Hinglish. Transcription understands 22 Indian languages plus English.</p></details>
     <details><summary>Is there a free trial?</summary><p>Yes. Every new account gets <span data-trial>250</span> free credits to try every tool. If a friend invites you, you get bonus credits too.</p></details>
     <details><summary>How do I pay? Do I need a card?</summary><p>No card needed. Pay by UPI from any app. Add any amount from ₹10, or pick a monthly plan. Credits you add with pay as you go never expire.</p></details>
