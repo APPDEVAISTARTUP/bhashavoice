@@ -346,6 +346,9 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .invite-stats span{font-size:12px;color:var(--muted)}
 .invite-banner{background:var(--brand-soft);border:1px solid var(--brand-line);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;margin:0 0 14px}
 @media (max-width:760px){.invite-card{grid-template-columns:1fr}}
+.tool-head{display:none}
+#view-home.tool-page .tool-head{display:flex}
+#view-home.tool-page .home-only,#view-home.tool-page #tabs{display:none}
 .wallet-card{padding:20px 22px}
 .wallet-top{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
 .wallet-top .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -571,7 +574,7 @@ pre.code .k{color:#ff9a5c}
   <main class="content">
   <!-- ============ HOME / STUDIO ============ -->
   <section class="view active" id="view-home">
-    <div class="hero" id="hero">
+    <div class="hero home-only" id="hero">
       <div class="hero-art"><img src="/hero.avif" alt="Red Fort, Taj Mahal, India Gate and Qutub Minar at sunset" fetchpriority="high" decoding="async"></div>
       <div class="hero-copy">
         <span class="eyebrow"><b>NEW</b> Instant voice cloning is live</span>
@@ -584,6 +587,7 @@ pre.code .k{color:#ff9a5c}
       </div>
     </div>
 
+    <div class="page-head tool-head" id="tool-head"><div><h1 id="tool-title"></h1><p id="tool-sub"></p></div></div>
     <div class="studio-row" id="studio-anchor">
       <div class="card studio">
         <div class="tabs" role="tablist" id="tabs">
@@ -782,12 +786,12 @@ pre.code .k{color:#ff9a5c}
       </aside>
     </div>
 
-    <div class="section">
+    <div class="section home-only">
       <div class="sec-head"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><h2>Supported Indian Languages</h2><button class="link" data-go="stt">22+ for transcription <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <div class="lang-chips" id="lang-chips"></div>
     </div>
 
-    <div class="section">
+    <div class="section home-only">
       <div class="features">
         <button class="feat" data-go="library"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span><div><b>Voice Library <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span><span id="feat-voices">250+</span> natural voices across styles and languages</span></div></button>
         <button class="feat" data-go="clone"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><b>Voice Cloning <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Clone any voice from a few seconds of audio</span></div></button>
@@ -1030,21 +1034,38 @@ const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+":"+String(Math.floor(s
 
 /* ---------- navigation ---------- */
 const TAB_VIEWS=["tts","clone","dub","stt","agent"];
-function go(target){
+/* ---------- pages (URLs) ---------- */
+const PAGES={home:["/","AI Voice Studio for India"],tts:["/text-to-speech","Text to Speech"],clone:["/voice-cloning","Voice Cloning"],
+  dub:["/dubbing","AI Dubbing"],stt:["/speech-to-text","Speech to Text"],agent:["/voice-agent","Voice Agent"],
+  library:["/voices","Voice Library"],history:["/projects","Projects"],usage:["/billing","Billing & Usage"],
+  api:["/developers","API for developers"],admin:["/admin","Admin"]};
+const TOOL_SUB={tts:"Turn text into natural speech in 22+ Indian languages.",clone:"Clone a voice from a short recording and make it say anything.",
+  dub:"Translate speech into another Indian language, or dub a whole video.",stt:"Turn audio and video into text, with timestamps and speakers.",
+  agent:"Talk to an AI voice assistant in your language, or call it live."};
+const pageFromPath=path=>{path=(path||"/").replace(/\/+$/,"")||"/";return Object.keys(PAGES).find(k=>PAGES[k][0]===path)||null};
+addEventListener("popstate",()=>go(pageFromPath(location.pathname)||"home",{fromHistory:true}));
+function go(target,opts={}){
   closeMenu();
+  if(!PAGES[target]) target="home";
+  const [path,title]=PAGES[target];
+  document.title=target==="home"?"BhashaVoice · "+title:title+" · BhashaVoice";
+  if(!opts.fromHistory&&location.pathname!==path) history.pushState(null,"",path+location.search);
+  const tool=TAB_VIEWS.includes(target);
+  $("#view-home").classList.toggle("tool-page",tool);
+  if(tool){$("#tool-title").textContent=title;$("#tool-sub").textContent=TOOL_SUB[target]||""}
   let view=target;
   if(TAB_VIEWS.includes(target)){view="home";setTab(target)}
   $$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+view));
   $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===(TAB_VIEWS.includes(target)?target:view)));
   $$("#topnav button").forEach(b=>b.classList.toggle("active",b.dataset.go===target||(target==="home"&&b.dataset.go==="home")||(view==="home"&&target==="tts"&&b.dataset.go==="tts")));
-  if(TAB_VIEWS.includes(target)) requestAnimationFrame(()=>$("#studio-anchor").scrollIntoView({behavior:"smooth",block:"start"}));
-  else window.scrollTo({top:0,behavior:"smooth"});
+  window.scrollTo({top:0,behavior:opts.fromHistory?"auto":"smooth"});
   if(view==="history") renderHistory();
   if(view==="usage") renderUsage();
   if(view==="admin"){renderStats();renderAdmin();renderAdminPayments();renderWallet()}
-  try{localStorage.setItem("bv-view",target)}catch(e){}
 }
-document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;
+  if((e.ctrlKey||e.metaKey)&&PAGES[g.dataset.go]){e.preventDefault();open(PAGES[g.dataset.go][0],"_blank");return}
+  e.preventDefault();go(g.dataset.go)});
 function setTab(t){$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));$$(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+t))}
 $$(".tab").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);$$("#nav button").forEach(n=>n.classList.toggle("active",n.dataset.go===b.dataset.tab))});
 const closeMenu=()=>{$("#side").classList.remove("open");$("#scrim").classList.remove("open")};
@@ -1927,8 +1948,8 @@ function boot(){fetch("/api/meta").then(r=>r.json()).then(m=>{
   META=m; m.languages.forEach(l=>LANG[l.code]=l); buildPersons();
   $("#voice-count").textContent=m.voices.length; $("#st-voices").textContent=m.voices.length; $("#feat-voices").textContent=m.voices.length;
   initTTS(); renderPopular(); renderLangChips(); initClone(); initDub(); initSTT(); initAgent(); initLibrary(); initAPI(); initLongSTT(); initVideoDub();
-  let v=null; try{v=localStorage.getItem("bv-view")}catch(e){}
-  if(v&&v!=="home"&&($("#view-"+v)||TAB_VIEWS.includes(v))) go(v);
+  const v=pageFromPath(location.pathname);
+  if(v&&v!=="home") go(v,{fromHistory:true}); else if(!v) history.replaceState(null,"","/");
 }).catch(()=>toast("Could not reach the BhashaVoice server.",true))}
 </script>
 </body>

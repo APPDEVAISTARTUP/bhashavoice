@@ -6,6 +6,10 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/index"
+    },
+    {
+      "source": "/:page(text-to-speech|voice-cloning|dubbing|speech-to-text|voice-agent|voices|projects|billing|developers|admin)",
+      "destination": "/index.html"
     }
   ],
   "functions": {
