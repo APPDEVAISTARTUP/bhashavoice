@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password boolean NOT NULL DEFAULT true;
 CREATE TABLE IF NOT EXISTS payments (
     id           uuid PRIMARY KEY,
     user_id      uuid REFERENCES users(id) ON DELETE SET NULL,   -- kept for accounting if the user leaves

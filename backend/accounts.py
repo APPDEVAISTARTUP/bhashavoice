@@ -1,4 +1,4 @@
-"""Accounts: email + password users in Postgres, signed session cookies, throttling, admin."""
+"""Accounts: email + password (or Google) users in Postgres, signed session cookies, throttling, admin."""
 
 import base64
 import hashlib
@@ -11,15 +11,19 @@ import uuid
 from datetime import timedelta
 from http.cookies import SimpleCookie
 
+import httpx
+
 from . import billing, db
 
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 ENABLED = bool(SESSION_SECRET)
 SESSION_DAYS = 30
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-USER_COLS = "id, email, name, plan, plan_expires_at, credits, period_start, is_admin, disabled, session_version, created_at"
+USER_COLS = ("id, email, name, plan, plan_expires_at, credits, period_start, is_admin, disabled, session_version, "
+             "created_at, has_password")
 
 
 class AuthError(Exception):
@@ -85,7 +89,8 @@ def public(user):
     return {"id": str(user["id"]), "email": user["email"], "name": user["name"], "plan": user["plan"],
             "plan_name": plan["name"], "monthly_credits": plan["monthly_credits"], "credits": user["credits"],
             "period_end": (user["period_start"] + billing.PERIOD).isoformat(), "is_admin": user["is_admin"],
-            "plan_expires_at": user["plan_expires_at"].isoformat() if user.get("plan_expires_at") else None}
+            "plan_expires_at": user["plan_expires_at"].isoformat() if user.get("plan_expires_at") else None,
+            "has_password": user.get("has_password", True)}
 
 
 # ---------------------------------------------------------------- throttling
@@ -172,6 +177,8 @@ def login(body, ip, legacy_lookup=None):
                                         bytes.fromhex(old["salt"]), bytes.fromhex(old["hash"]))
             db.run(go)
             user = db.one(f"SELECT {USER_COLS}, pw_salt, pw_hash FROM users WHERE email = %s", (email,))
+    if user and not user["has_password"]:
+        raise AuthError("This account uses Google. Tap \"Continue with Google\" to sign in.")
     ok = bool(user) and hmac.compare_digest(bytes(user["pw_hash"]), _hash(password, bytes(user["pw_salt"])))
     _record_attempt(email, ip, ok)
     if not ok:
@@ -184,8 +191,61 @@ def login(body, ip, legacy_lookup=None):
     return user
 
 
+def _google_tokeninfo(credential):
+    """Ask Google to check a Sign in with Google ID token. Returns its claims, or None."""
+    r = httpx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": credential}, timeout=10)
+    return r.json() if r.status_code == 200 else None
+
+
+def google_login(body, ip):
+    """Sign in, or create the account on first use, with a Google ID token from the browser."""
+    if not GOOGLE_CLIENT_ID:
+        raise AuthError("Google sign-in is not set up.")
+    credential = body.get("credential") or ""
+    claims = _google_tokeninfo(credential) if 20 < len(credential) < 8000 else None
+    if (not claims or claims.get("aud") != GOOGLE_CLIENT_ID
+            or claims.get("iss") not in ("accounts.google.com", "https://accounts.google.com")
+            or str(claims.get("email_verified")).lower() != "true" or int(claims.get("exp") or 0) < time.time()):
+        raise AuthError("Google sign-in failed. Please try again.")
+    email = (claims.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email):
+        raise AuthError("Google did not share a usable email address.")
+    sub = str(claims.get("sub") or "")
+    user = db.one(f"SELECT {USER_COLS} FROM users WHERE email = %s", (email,))
+    if not user:
+        if SIGNUP_CODE:
+            raise AuthError("New accounts need an invite code. Create your account with email instead.")
+        if not allow(f"signup:{ip}", 10, 3600):
+            raise AuthError("Too many new accounts from this network. Try again in an hour.")
+        name = re.sub(r"\s+", " ", claims.get("name") or "").strip()[:40] or email.split("@")[0]
+        salt = os.urandom(16)
+
+        def go(c):
+            with c.transaction():
+                if c.execute("SELECT 1 FROM users WHERE email = %s", (email,)).fetchone():
+                    return None  # created by a parallel request; fall through to sign-in
+                u = _create_user(c, uuid.uuid4(), email, name, salt, _hash(os.urandom(32).hex(), salt))
+                c.execute("UPDATE users SET has_password = false, google_sub = %s, terms_accepted_at = now() "
+                          "WHERE id = %s", (sub, u["id"]))
+                u["has_password"] = False
+                return u
+        user = db.run(go) or db.one(f"SELECT {USER_COLS} FROM users WHERE email = %s", (email,))
+        user["new"] = True
+    if user["disabled"]:
+        raise AuthError("This account has been disabled.")
+    is_admin = user["is_admin"] or email in ADMIN_EMAILS
+    db.execute("UPDATE users SET last_login_at = now(), is_admin = %s, google_sub = coalesce(google_sub, %s) "
+               "WHERE id = %s", (is_admin, sub, user["id"]))
+    user["is_admin"] = is_admin
+    return user
+
+
 def verify_password(user_id, password):
-    row = db.one("SELECT pw_salt, pw_hash FROM users WHERE id = %s", (user_id,))
+    row = db.one("SELECT pw_salt, pw_hash, has_password FROM users WHERE id = %s", (user_id,))
+    if row and not row["has_password"]:  # Google-only account: no password to ask for
+        if (password or "").strip().upper() != "DELETE":
+            raise AuthError("Type DELETE to confirm.")
+        return
     if not row or not hmac.compare_digest(bytes(row["pw_hash"]), _hash(password or "", bytes(row["pw_salt"]))):
         raise AuthError("That password is not correct.")
 

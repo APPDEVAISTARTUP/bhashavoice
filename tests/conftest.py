@@ -24,6 +24,7 @@ os.environ["CRON_SECRET"] = "cron-test"
 os.environ["UPI_ID"] = "bhashavoice@testupi"
 os.environ["UPI_NAME"] = "BhashaVoice Test"
 os.environ.pop("BLOB_READ_WRITE_TOKEN", None)
+os.environ.setdefault("GOOGLE_CLIENT_ID", "test-client.apps.googleusercontent.com")
 os.environ.setdefault("FREE_SIGNUP_CREDITS", "10000")  # roomy balance for the API tests
 os.environ.setdefault("DATABASE_URL", "postgresql://bv:bv@127.0.0.1:5432/bhashavoice_test")
 sys.path.insert(0, str(ROOT))

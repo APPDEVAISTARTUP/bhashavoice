@@ -784,6 +784,12 @@ def api_login(body):
     return ({"user": accounts.public(user)}, accounts.session_cookie(user))
 
 
+def api_google(body):
+    user = accounts.google_login(body, CLIENT_IP.get())
+    user["credits"] = billing.refill_if_due(user["id"])
+    return ({"user": accounts.public(user), "new": bool(user.get("new"))}, accounts.session_cookie(user))
+
+
 def api_logout(body):
     if body.get("everywhere") and _user():
         accounts.sign_out_everywhere(_uid())
@@ -857,6 +863,7 @@ def api_admin_payment(body):
 
 def api_me(_):
     return {"accounts": ACCOUNTS, "database": db.ENABLED, "signup_code": bool(accounts.SIGNUP_CODE),
+            "google_client_id": accounts.GOOGLE_CLIENT_ID or None,
             "user": accounts.public(_user()), **_pricing()}
 
 
@@ -1016,10 +1023,11 @@ def api_cron(_):
 CLIENT_IP = contextvars.ContextVar("ip", default="")
 AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent"}
-PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/logout", "/api/cron"}
+PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
+                 "/api/cron"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
-          "/api/signup": api_signup, "/api/login": api_login, "/api/logout": api_logout,
+          "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/hidejob": api_hide_job,
           "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
