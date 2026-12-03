@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BhashaVoice: AI Text to Speech, Voice Cloning & Dubbing in Indian Languages</title>
+<meta name="description" content="Natural AI voices in Hindi, Tamil, Bengali, Telugu, Marathi and more. Text to speech, voice cloning, video dubbing and transcription for Indian languages. Start free, pay by UPI from ₹10.">
+<meta name="keywords" content="Hindi text to speech, AI voice Hindi, Indian language TTS, voice cloning India, AI dubbing Hindi, Tamil text to speech, Bengali TTS, speech to text Hindi, ElevenLabs alternative India">
+<link rel="canonical" href="https://bhashavoice.vercel.app/">
+<meta name="theme-color" content="#ff6a1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BhashaVoice">
+<meta property="og:title" content="BhashaVoice: natural AI voices in Indian languages">
+<meta property="og:description" content="Text to speech, voice cloning, dubbing and transcription in Hindi, Tamil, Bengali and more. Start free, pay by UPI from ₹10.">
+<meta property="og:url" content="https://bhashavoice.vercel.app/">
+<meta property="og:image" content="https://bhashavoice.vercel.app/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BhashaVoice: natural AI voices in Indian languages">
+<meta name="twitter:description" content="Text to speech, voice cloning, dubbing and transcription in Indian languages. Start free, pay by UPI from ₹10.">
+<meta name="twitter:image" content="https://bhashavoice.vercel.app/og-image.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6a1a'/%3E%3Cpath d='M7 14v4M11 10v12M16 6v20M21 10v12M25 14v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Bengali:wght@500&family=Noto+Sans+Tamil:wght@500&family=Noto+Sans+Telugu:wght@500&family=Noto+Sans+Kannada:wght@500&family=Noto+Sans+Malayalam:wght@500&family=Noto+Sans+Gujarati:wght@500&family=Noto+Sans+Gurmukhi:wght@500&family=Noto+Sans+Oriya:wght@500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BhashaVoice","applicationCategory":"MultimediaApplication","operatingSystem":"Web",
+ "url":"https://bhashavoice.vercel.app/","description":"AI text to speech, voice cloning, dubbing and transcription in Indian languages.",
+ "inLanguage":["hi","en","bn","ta","te","mr","gu","kn","ml","pa","or"],
+ "offers":[{"@type":"Offer","name":"Free trial","price":"0","priceCurrency":"INR"},
+           {"@type":"Offer","name":"Pay as you go","price":"10","priceCurrency":"INR"},
+           {"@type":"Offer","name":"Starter","price":"499","priceCurrency":"INR"},
+           {"@type":"Offer","name":"Creator","price":"1999","priceCurrency":"INR"},
+           {"@type":"Offer","name":"Pro","price":"5999","priceCurrency":"INR"}],
+ "publisher":{"@type":"Person","name":"Aashu Prajapati"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+ {"@type":"Question","name":"Which languages does BhashaVoice support?","acceptedAnswer":{"@type":"Answer","text":"Voices in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. Transcription understands 22 Indian languages plus English."}},
+ {"@type":"Question","name":"How do I pay?","acceptedAnswer":{"@type":"Answer","text":"By UPI from any app such as Google Pay, PhonePe or Paytm. Add any amount from ₹10, or pick a monthly plan. No card needed."}},
+ {"@type":"Question","name":"Can I use the audio commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. Audio you generate can be used in videos, ads, apps and other commercial work, as long as you have the rights to any voice you clone."}},
+ {"@type":"Question","name":"Is there a free trial?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every new account gets free credits to try every feature."}}]}
+</script>
+<style>
+:root{--brand:#ff6a1a;--brand-2:#ff9a3c;--brand-soft:#fff2e8;--brand-line:#ffd9bf;--ink:#14151a;--ink-2:#3b3d46;--muted:#6e717c;
+  --bg:#f7f7f9;--panel:#fff;--line:#ececf1;--dark:#14110f;
+  --font:"Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:999px;font-weight:700;font-size:15.5px;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.btn-brand{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;box-shadow:0 10px 24px -10px rgba(255,106,26,.7)}
+.btn-brand:hover{filter:brightness(1.05)}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
+.btn-ghost:hover{background:rgba(255,255,255,.2)}
+.btn-line{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.btn-line:hover{border-color:var(--brand-line);background:var(--brand-soft)}
+/* header */
+.top{position:absolute;top:0;left:0;right:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:20px;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:#fff;text-decoration:none}
+.top nav{display:flex;gap:4px;margin-left:auto}
+.top nav a{color:rgba(255,255,255,.85);text-decoration:none;font-weight:600;font-size:14.5px;padding:8px 12px;border-radius:8px}
+.top nav a:hover{color:#fff;background:rgba(255,255,255,.1)}
+.top .signin{color:#fff;font-weight:700;text-decoration:none;font-size:14.5px;padding:8px 6px}
+.top .btn{height:42px;padding:0 18px;font-size:14.5px}
+/* hero */
+.hero{position:relative;min-height:640px;display:flex;align-items:center;color:#fff;overflow:hidden;background:var(--dark)}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% center}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,11,9,.92) 0%,rgba(14,11,9,.74) 45%,rgba(14,11,9,.15) 85%)}
+.hero .wrap{position:relative;z-index:2;padding-top:110px;padding-bottom:80px}
+.hero-copy{max-width:620px}
+.kicker{display:inline-flex;align-items:center;gap:8px;background:rgba(255,106,26,.18);border:1px solid rgba(255,138,61,.5);color:#ffd2b3;font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px;margin-bottom:20px}
+h1{font-size:clamp(36px,5.4vw,60px);line-height:1.07;letter-spacing:-.025em;margin:0 0 16px;font-weight:800}
+h1 span{color:#ff8a3d}
+.hindi{font-size:clamp(19px,2.3vw,25px);font-weight:600;color:#ffe2cf;margin:0 0 18px}
+.lead{font-size:17.5px;color:rgba(255,255,255,.85);margin:0 0 30px;max-width:540px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:rgba(255,255,255,.8);font-weight:600}
+.trust span{display:flex;align-items:center;gap:7px}
+.trust svg{color:#ffa36b}
+/* languages */
+.langs{background:var(--panel);border-bottom:1px solid var(--line)}
+.langs .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding-top:22px;padding-bottom:22px}
+.langs b{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
+.langs span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px}
+/* sections */
+section{padding:84px 0}
+.sec-title{text-align:center;max-width:680px;margin:0 auto 44px}
+.sec-title h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px}
+.sec-title p{color:var(--muted);font-size:17px;margin:0}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tool:hover{transform:translateY(-3px);border-color:var(--brand-line);box-shadow:0 16px 32px -20px rgba(255,106,26,.45)}
+.tool .ic{width:48px;height:48px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:6px}
+.tool h3{margin:0;font-size:19px}
+.tool p{margin:0;color:var(--ink-2);font-size:15px}
+.tool .go{margin-top:auto;padding-top:8px;color:var(--brand);font-weight:700;font-size:14.5px}
+.tool.wide{grid-column:span 1;background:linear-gradient(135deg,#1c1613,#2a1d14);color:#fff;border-color:#2a1d14}
+.tool.wide p{color:rgba(255,255,255,.8)}.tool.wide .ic{background:rgba(255,106,26,.2)}
+/* use cases */
+.uses{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.use-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.use{border-radius:18px;padding:22px;background:var(--bg);border:1px solid var(--line)}
+.use .em{font-size:28px}
+.use h3{margin:8px 0 6px;font-size:17px}
+.use p{margin:0;color:var(--ink-2);font-size:14.5px}
+/* pricing */
+.price-grid{display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:16px;align-items:stretch}
+.price{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:6px}
+.price h3{margin:0;font-size:17px}
+.price .amt{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:6px 0 2px}
+.price .amt small{font-size:15px;color:var(--muted);font-weight:600}
+.price .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+.price ul{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:7px;font-size:14.5px;color:var(--ink-2)}
+.price li{display:flex;gap:8px}.price li::before{content:"✓";color:var(--brand);font-weight:800}
+.price .btn{margin-top:auto;height:46px}
+.price.payg{border:2px solid var(--brand);box-shadow:0 18px 40px -24px rgba(255,106,26,.6);position:relative}
+.price.payg .tag{position:absolute;top:-13px;left:22px;background:var(--brand);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
+.price-note{text-align:center;color:var(--muted);font-size:14.5px;margin:22px auto 0;max-width:720px}
+/* how to pay */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;counter-increment:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800;margin-bottom:10px}
+.step h3{margin:0 0 4px;font-size:16.5px}.step p{margin:0;color:var(--ink-2);font-size:14.5px}
+/* faq */
+.faq{max-width:780px;margin:0 auto;display:grid;gap:10px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+summary{cursor:pointer;font-weight:700;font-size:16.5px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--brand);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin:10px 0 0;color:var(--ink-2)}
+/* final cta */
+.final{background:linear-gradient(135deg,#1c1613,#33200f);color:#fff;text-align:center;border-radius:28px;padding:60px 24px;margin:0 20px}
+.final h2{font-size:clamp(28px,3.6vw,40px);margin:0 0 10px;letter-spacing:-.02em}
+.final p{color:rgba(255,255,255,.8);margin:0 0 26px;font-size:17px}
+footer{padding:56px 0 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer nav{display:flex;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:none;color:var(--ink-2);font-weight:600}
+footer a:hover{color:var(--brand)}
+@media (max-width:980px){.tools{grid-template-columns:repeat(2,1fr)}.use-grid,.steps{grid-template-columns:repeat(2,1fr)}.price-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:720px){.top nav{display:none}.top .signin{margin-left:auto}.hero{min-height:0}.hero .wrap{padding-top:100px;padding-bottom:56px}
+  .hero>img{object-position:72% center}.hero::after{background:linear-gradient(180deg,rgba(14,11,9,.65),rgba(14,11,9,.9))}
+  section{padding:60px 0}.tools,.use-grid,.steps,.price-grid{grid-template-columns:1fr}.cta .btn{flex:1}}
+@media (max-width:400px){.top .btn{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/" aria-label="BhashaVoice home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><g stroke="#ff7a2a" stroke-width="3.4" stroke-linecap="round"><path d="M5 17v6M10.5 12v16M16 6v28M21.5 11v18M27 15v10M32.5 18v4"/></g></svg>BhashaVoice</a>
+  <nav aria-label="Sections"><a href="#tools">Features</a><a href="#pricing">Pricing</a><a href="#pay">How to pay</a><a href="#faq">FAQ</a></nav>
+  <a class="signin" href="/text-to-speech">Sign in</a>
+  <a class="btn btn-brand" href="/text-to-speech?signup=1" data-signup>Start free</a>
+</div></header>
+
+<main>
+<div class="hero">
+  <img src="/hero.avif" alt="Red Fort, Taj Mahal and India Gate at sunset" fetchpriority="high">
+  <div class="wrap"><div class="hero-copy">
+    <span class="kicker">Made in India · for Indian languages</span>
+    <h1>Natural AI voices in <span>Indian languages</span></h1>
+    <p class="hindi">भारत की भाषाओं में असली जैसी आवाज़</p>
+    <p class="lead">Turn text into lifelike speech, clone your own voice, dub videos into other languages and transcribe audio, all in one studio.</p>
+    <div class="cta"><a class="btn btn-brand" href="/text-to-speech?signup=1" data-signup><span>Start free: <span id="trial-credits">250</span> credits</span></a><a class="btn btn-ghost" href="#pricing">See pricing</a></div>
+    <div class="trust">
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>No card needed</span>
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Pay by UPI from ₹10</span>
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Commercial use allowed</span>
+    </div>
+  </div></div>
+</div>
+
+<div class="langs"><div class="wrap">
+  <b>Voices in</b>
+  <span>हिन्दी</span><span>English</span><span>বাংলা</span><span>தமிழ்</span><span>తెలుగు</span><span>मराठी</span><span>ગુજરાતી</span><span>ಕನ್ನಡ</span><span>മലയാളം</span><span>ਪੰਜਾਬੀ</span><span>ଓଡ଼ିଆ</span>
+</div></div>
+
+<section id="tools"><div class="wrap">
+  <div class="sec-title"><h2>Everything you need for Indian-language audio</h2><p>Five tools in one place. Try each one free.</p></div>
+  <div class="tools">
+    <a class="tool" href="/text-to-speech?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
+      <h3>Text to Speech</h3><p>Natural voices for narration, news, ads and stories. Pick a voice, style and speed, then download MP3.</p><span class="go">Try it free →</span></a>
+    <a class="tool" href="/voice-cloning?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+      <h3>Voice Cloning</h3><p>Record a few seconds of your voice and make it say anything, in any supported language.</p><span class="go">Clone your voice →</span></a>
+    <a class="tool wide" href="/dubbing?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></span>
+      <h3>AI Dubbing</h3><p>Dub your reels, lectures and videos into Hindi, Tamil, Bengali and more, keeping the original speaker's feel.</p><span class="go">Dub a video →</span></a>
+    <a class="tool" href="/speech-to-text?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+      <h3>Speech to Text</h3><p>Transcribe audio and video in 22 Indian languages, with timestamps and separate speakers.</p><span class="go">Transcribe audio →</span></a>
+    <a class="tool" href="/voice-agent?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      <h3>Voice Agent</h3><p>Talk to an AI assistant that listens and replies out loud in your language, or call it live.</p><span class="go">Start talking →</span></a>
+    <a class="tool" href="/developers?signup=1" data-signup><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span>
+      <h3>Simple API</h3><p>Add Indian-language voices to your own app or website with a few lines of code.</p><span class="go">See the API →</span></a>
+  </div>
+</div></section>
+
+<section class="uses"><div class="wrap">
+  <div class="sec-title"><h2>Made for how India creates</h2><p>From one creator to a whole classroom.</p></div>
+  <div class="use-grid">
+    <div class="use"><div class="em" aria-hidden="true">🎬</div><h3>YouTubers &amp; creators</h3><p>Dub one video into five languages and reach viewers across India.</p></div>
+    <div class="use"><div class="em" aria-hidden="true">🎓</div><h3>Teachers &amp; coaching</h3><p>Turn lessons into regional-language audio, and lectures into notes.</p></div>
+    <div class="use"><div class="em" aria-hidden="true">🛍️</div><h3>Shops &amp; small business</h3><p>Voiceovers for ads, WhatsApp messages and product videos.</p></div>
+    <div class="use"><div class="em" aria-hidden="true">📖</div><h3>Stories &amp; devotional</h3><p>Long Hindi narration for kahaniyan, bhajans and audiobooks.</p></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <div class="sec-title"><h2>Simple pricing in rupees</h2><p>Start free. Then add any amount, or save more with a monthly plan.</p></div>
+  <div class="price-grid">
+    <div class="price payg"><span class="tag">Most flexible</span><h3>Pay as you go</h3><div class="amt">₹10 <small>and up</small></div><p class="sub">₹1 = <b data-payg-rate>150</b> credits · never expire</p>
+      <ul><li>Add any amount from ₹10</li><li>₹100 ≈ 16 minutes of speech</li><li>No subscription</li><li>All features included</li></ul>
+      <a class="btn btn-brand" href="/billing?signup=1" data-signup>Start free</a></div>
+    <div class="price"><h3>Starter</h3><div class="amt">₹<span data-plan-price="starter">499</span> <small>/ month</small></div><p class="sub"><span data-plan-credits="starter">1,00,000</span> credits a month</p>
+      <ul><li>≈ 1 hr 50 min of speech</li><li>All voices and languages</li><li>Commercial use</li></ul>
+      <a class="btn btn-line" href="/billing?signup=1" data-signup>Choose Starter</a></div>
+    <div class="price"><h3>Creator</h3><div class="amt">₹<span data-plan-price="creator">1,999</span> <small>/ month</small></div><p class="sub"><span data-plan-credits="creator">4,50,000</span> credits a month</p>
+      <ul><li>≈ 8 hours of speech</li><li>Room for regular video dubbing</li><li>Commercial use</li></ul>
+      <a class="btn btn-line" href="/billing?signup=1" data-signup>Choose Creator</a></div>
+    <div class="price"><h3>Pro</h3><div class="amt">₹<span data-plan-price="pro">5,999</span> <small>/ month</small></div><p class="sub"><span data-plan-credits="pro">14,00,000</span> credits a month</p>
+      <ul><li>≈ 26 hours of speech</li><li>Best value per credit</li><li>Commercial use</li></ul>
+      <a class="btn btn-line" href="/billing?signup=1" data-signup>Choose Pro</a></div>
+  </div>
+  <p class="price-note">Credits are spent per use: 1 credit per character of speech, 5 per second of transcription, 250 per second of video dubbing. Failed requests are refunded automatically.</p>
+</div></section>
+
+<section id="pay" style="padding-top:0"><div class="wrap">
+  <div class="sec-title"><h2>Pay with any UPI app</h2><p>Google Pay, PhonePe, Paytm, BHIM: whatever you already use.</p></div>
+  <div class="steps">
+    <div class="step"><h3>Choose an amount</h3><p>Any amount from ₹10, or a monthly plan.</p></div>
+    <div class="step"><h3>Scan &amp; pay</h3><p>Scan the QR or tap "Open UPI app". The amount is filled in for you.</p></div>
+    <div class="step"><h3>Enter the UTR</h3><p>Copy the 12-digit UPI reference from your app and paste it in.</p></div>
+    <div class="step"><h3>Start creating</h3><p>We confirm the payment and add your credits, usually within a few hours.</p></div>
+  </div>
+</div></section>
+
+<section id="faq" style="padding-top:0"><div class="wrap">
+  <div class="sec-title"><h2>Questions</h2></div>
+  <div class="faq">
+    <details><summary>Which languages does BhashaVoice support?</summary><p>Voices in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia, including Hinglish. Transcription understands 22 Indian languages plus English.</p></details>
+    <details><summary>Is there a free trial?</summary><p>Yes. Every new account gets <span data-trial>250</span> free credits to try every tool. If a friend invites you, you get bonus credits too.</p></details>
+    <details><summary>How do I pay? Do I need a card?</summary><p>No card needed. Pay by UPI from any app. Add any amount from ₹10, or pick a monthly plan. Credits you add with pay as you go never expire.</p></details>
+    <details><summary>Can I use the audio in YouTube videos or ads?</summary><p>Yes. Audio you create can be used commercially, in videos, ads, apps and more. When you clone a voice, it must be your own or you must have the owner's permission.</p></details>
+    <details><summary>Is my data safe?</summary><p>Your audio is processed only to create what you asked for. Read our <a href="/legal.html#privacy">Privacy Policy</a> for the details, and delete your account any time.</p></details>
+    <details><summary>Who runs BhashaVoice?</summary><p>BhashaVoice is built in India by Aashu Prajapati (Deoband, Saharanpur, Uttar Pradesh). Questions? Write to the address on our <a href="/legal.html#contact">contact page</a>.</p></details>
+  </div>
+</div></section>
+
+<div class="final">
+  <h2>Give your words an Indian voice</h2>
+  <p>Create your free account in seconds. No card needed.</p>
+  <a class="btn btn-brand" href="/text-to-speech?signup=1" data-signup>Start free</a>
+</div>
+</main>
+
+<footer><div class="wrap">
+  <div>© BhashaVoice · Owner: <b style="color:var(--ink-2)">Aashu Prajapati</b> · Made in India</div>
+  <nav aria-label="Footer"><a href="/legal.html#terms">Terms</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#voice">Voice policy</a><a href="/legal.html#credits">Refunds</a><a href="/legal.html#contact">Contact</a></nav>
+</div></footer>
+
+<script>
+(()=>{
+  // Invite links (/?ref=CODE) land here when signed out: keep the code on every sign-up link.
+  const q=new URLSearchParams(location.search), ref=(q.get("ref")||"").trim().toUpperCase();
+  if(/^[A-Z0-9]{4,12}$/.test(ref)){
+    try{localStorage.setItem("bv-ref",ref)}catch(e){}
+    document.querySelectorAll("[data-signup]").forEach(a=>{const u=new URL(a.href,location.origin);u.searchParams.set("ref",ref);a.href=u.pathname+u.search});
+  }
+  // Keep prices in step with the app (the HTML above is the fallback for search engines).
+  const n=v=>Number(v).toLocaleString("en-IN");
+  fetch("/api/me").then(r=>r.json()).then(d=>{
+    const trial=d.plans&&d.plans.free&&d.plans.free.signup_credits;
+    if(trial){document.getElementById("trial-credits").textContent=n(trial);document.querySelectorAll("[data-trial]").forEach(e=>e.textContent=n(trial))}
+    if(d.payg) document.querySelectorAll("[data-payg-rate]").forEach(e=>e.textContent=n(d.payg.credits_per_rupee));
+    Object.entries(d.plans||{}).forEach(([k,p])=>{
+      document.querySelectorAll(`[data-plan-price="${k}"]`).forEach(e=>e.textContent=n(p.price_inr));
+      document.querySelectorAll(`[data-plan-credits="${k}"]`).forEach(e=>e.textContent=n(p.monthly_credits));
+    });
+    if(d.user) document.querySelectorAll(".signin").forEach(a=>{a.textContent="Open studio";a.href="/text-to-speech"});
+  }).catch(()=>{});
+})();
+</script>
+</body>
+</html>

@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BhashaVoice — AI Voice Studio for India</title>
 <meta name="description" content="Generate, clone, dub and transcribe audio in Indian languages with natural AI voices.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff6a1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BhashaVoice">
+<meta property="og:title" content="BhashaVoice: natural AI voices in Indian languages">
+<meta property="og:description" content="Text to speech, voice cloning, dubbing and transcription in Indian languages. Start free, pay by UPI from ₹10.">
+<meta property="og:image" content="https://bhashavoice.vercel.app/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6a1a'/%3E%3Cpath d='M7 14v4M11 10v12M16 6v20M21 10v12M25 14v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1770,9 +1778,10 @@ $("#admin-q").oninput=()=>{clearTimeout(adminTimer);adminTimer=setTimeout(render
 /* ---------- accounts ---------- */
 let USER=null, AUTH={accounts:false};
 /* Invite links look like /?ref=CODE. Keep the code until the visitor signs up. */
-let REF=null;
+let REF=null, WANT_SIGNUP=false;
 (()=>{
   const q=new URLSearchParams(location.search), c=(q.get("ref")||"").trim().toUpperCase();
+  if(q.has("signup")){WANT_SIGNUP=true;q.delete("signup");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}
   if(/^[A-Z0-9]{4,12}$/.test(c)){REF=c;try{localStorage.setItem("bv-ref",c)}catch(e){}}
   else{try{REF=localStorage.getItem("bv-ref")}catch(e){}}
   if(q.has("ref")){q.delete("ref");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}
@@ -1938,7 +1947,7 @@ $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading de
   try{AUTH=await (await fetch("/api/me")).json()}catch(e){AUTH={accounts:false}}
   USER=AUTH.user||null; PRICING={prices:AUTH.prices||{},plans:AUTH.plans||{},packs:AUTH.packs||{},payments:AUTH.payments||{}};
   if(AUTH.accounts&&!AUTH.database){toast("The database is not connected yet: sign-in is unavailable.",true);return}
-  if(AUTH.accounts&&!USER){showAuth(REF?"signup":undefined);return}
+  if(AUTH.accounts&&!USER){showAuth(REF||WANT_SIGNUP?"signup":undefined);return}
   if(USER&&REF){REF=null;try{localStorage.removeItem("bv-ref")}catch(e){}}
   renderUser(); initSegs();
   DB.open(USER?"bhashavoice-"+USER.id.replace(/-/g,""):"bhashavoice").then(DB.all.bind(DB)).then(items=>{HISTORY=items.sort((a,b)=>b.at-a.at);updateHistCount();if($("#view-history").classList.contains("active"))renderHistory()});

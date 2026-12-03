@@ -137,3 +137,13 @@ def test_admin_stats_count_users_and_customers(make_user, sarvam):
     assert s["users"] == {"total": 2, "today": 2, "week": 2, "month": 2}
     assert s["active"]["week"] == 1 and s["customers"] == 0
     assert len(s["signups"]) == 14 and s["signups"][-1]["n"] == 2
+
+
+def test_landing_for_visitors_app_for_signed_in_users(base_url, make_user):
+    landing = httpx.get(base_url + "/")
+    assert "Pay as you go" in landing.text and 'og:image' in landing.text and "noindex" not in landing.text
+    c = make_user("someone@example.com")
+    assert 'id="view-home"' in c.get("/").text
+    for page in ("/billing", "/text-to-speech", "/admin"):
+        assert 'id="view-home"' in httpx.get(base_url + page).text
+    assert "Sitemap:" in httpx.get(base_url + "/robots.txt").text

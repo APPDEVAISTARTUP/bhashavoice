@@ -33,4 +33,4 @@ jobs:
           node-version: "22"
       - name: Frontend script compiles
         run: |
-          node -e "const h=require('fs').readFileSync('public/index.html','utf8');new Function(h.slice(h.indexOf('<script>')+8,h.lastIndexOf('</script>')));console.log('ok')"
+          node -e "const h=require('fs').readFileSync('public/app.html','utf8');new Function(h.slice(h.indexOf('<script>')+8,h.lastIndexOf('</script>')));console.log('ok')"

@@ -25,9 +25,12 @@ class LocalHandler(Handler):
         path = self.path.split("?")[0]
         if path.startswith("/api/"):
             return super().do_GET()
-        f = (PUBLIC / (path.lstrip("/") or "index.html")).resolve()
-        if not f.is_relative_to(PUBLIC) or not f.is_file():
-            f = PUBLIC / "index.html"
+        if path == "/":  # signed-out visitors get the landing page, like the Vercel rewrite
+            f = PUBLIC / ("app.html" if "bv_session=" in (self.headers.get("Cookie") or "") else "landing.html")
+        else:
+            f = (PUBLIC / path.lstrip("/")).resolve()
+            if not f.is_relative_to(PUBLIC) or not f.is_file():
+                f = PUBLIC / "app.html"
         self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream", SECURITY_HEADERS)
 
 
