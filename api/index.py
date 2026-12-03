@@ -38,7 +38,7 @@ client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 # The backend package reads its settings from the environment, so import it after .env is loaded.
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT))
-from backend import accounts, billing, db, payments, wallet  # noqa: E402
+from backend import accounts, billing, db, payments, referrals, wallet  # noqa: E402
 from backend.billing import Bill, InsufficientCredits, price  # noqa: E402
 
 CHAT_MODEL = "sarvam-105b-conversations"
@@ -790,6 +790,14 @@ def api_google(body):
     return ({"user": accounts.public(user), "new": bool(user.get("new"))}, accounts.session_cookie(user))
 
 
+def api_referral(_):
+    return referrals.summary(_signed_in()["id"])
+
+
+def api_refinfo(query):
+    return {"inviter": referrals.inviter(query.get("code")) if db.ENABLED else None}
+
+
 def api_logout(body):
     if body.get("everywhere") and _user():
         accounts.sign_out_everywhere(_uid())
@@ -868,7 +876,7 @@ def api_me(_):
 
 
 KIND_LABEL = {"grant": "Credits added", "usage": "Used", "refund": "Refund", "adjust": "Adjusted to actual use",
-              "admin": "Added by admin", "purchase": "Purchase"}
+              "admin": "Added by admin", "purchase": "Purchase", "referral": "Referral bonus"}
 
 
 def api_usage(query):
@@ -1024,7 +1032,7 @@ CLIENT_IP = contextvars.ContextVar("ip", default="")
 AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
-                 "/api/cron"}
+                 "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
@@ -1036,7 +1044,8 @@ GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices":
               "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
               "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron,
               "/api/payment": api_pay_show, "/api/payments": api_payments, "/api/adminpayments": api_admin_payments,
-              "/api/sarvamwallet": api_admin_wallet, "/api/adminstats": api_admin_stats}
+              "/api/sarvamwallet": api_admin_wallet, "/api/adminstats": api_admin_stats,
+              "/api/referral": api_referral, "/api/refinfo": api_refinfo}
 
 
 class Handler(BaseHTTPRequestHandler):

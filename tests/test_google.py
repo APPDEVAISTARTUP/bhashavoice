@@ -65,3 +65,19 @@ def test_google_only_account_has_no_password_login_and_deletes_with_DELETE(base_
 def test_admin_email_via_google_becomes_admin(base_url, google):
     r = client(base_url).post("/api/google", json={"credential": google("admin@example.com")})
     assert r.json()["user"]["is_admin"] is True
+
+
+def test_google_sign_up_through_an_invite_gets_the_bonus(base_url, make_user, google):
+    from backend import referrals
+    code = make_user("host@example.com").get("/api/referral").json()["code"]
+    r = client(base_url).post("/api/google", json={"credential": google("newbie@gmail.com"), "ref": code})
+    assert r.json()["user"]["credits"] == billing.SIGNUP_CREDITS + referrals.BONUS
+
+
+def test_session_survives_googles_g_state_cookie(base_url, google):
+    """Google's script sets g_state={"i_l":0} on our site; it must not hide our session cookie."""
+    c = client(base_url)
+    c.post("/api/google", json={"credential": google("cookie@gmail.com")})
+    session = c.cookies.get("bv_session")
+    raw = httpx.get(base_url + "/api/me", headers={"Cookie": 'g_state={"i_l":0,"i_ll":1796311921000}; bv_session=' + session})
+    assert raw.json()["user"]["email"] == "cookie@gmail.com"

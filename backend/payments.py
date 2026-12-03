@@ -14,7 +14,7 @@ import uuid
 
 import psycopg
 
-from . import billing, db
+from . import billing, db, referrals
 
 UPI_ID = os.environ.get("UPI_ID", "").strip()
 UPI_NAME = os.environ.get("UPI_NAME", "BhashaVoice").strip()
@@ -173,5 +173,6 @@ def decide(admin, payment_id, approve, note=""):
                 if u["credits"] < p["credits"]:
                     billing._apply(c, uid, p["credits"] - u["credits"], "purchase", ref=p["ref"],
                                    note=f"{billing.PLANS[p['item']]['name']} plan for 30 days")
+            referrals.reward_on_payment(c, uid, p["ref"])
             return "approved"
     return db.run(go)

@@ -9,11 +9,10 @@ import re
 import time
 import uuid
 from datetime import timedelta
-from http.cookies import SimpleCookie
 
 import httpx
 
-from . import billing, db
+from . import billing, db, referrals
 
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")
@@ -46,13 +45,23 @@ def session_cookie(user=None):
     return {"Set-Cookie": f"bv_session={payload}.{_sign(payload)}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"}
 
 
+def _cookie(cookie_header, name):
+    """Read one cookie by hand. SimpleCookie gives up on the whole header when any other cookie
+    has an unusual value (Google's sign-in script sets g_state={"i_l":0}), losing ours too."""
+    for part in (cookie_header or "").split(";"):
+        key, sep, value = part.strip().partition("=")
+        if sep and key == name:
+            return value.strip().strip('"')
+    return None
+
+
 def _parse(cookie_header):
     if not ENABLED or not cookie_header:
         return None
-    morsel = SimpleCookie(cookie_header).get("bv_session")
-    if not morsel or "." not in morsel.value:
+    value = _cookie(cookie_header, "bv_session")
+    if not value or "." not in value:
         return None
-    payload, sig = morsel.value.rsplit(".", 1)
+    payload, sig = value.rsplit(".", 1)
     if not hmac.compare_digest(sig, _sign(payload)):
         return None
     try:
@@ -156,6 +165,7 @@ def signup(body, ip):
                 raise AuthError("An account with this email already exists. Sign in instead.")
             user = _create_user(c, uuid.uuid4(), email, name, salt, _hash(password, salt))
             c.execute("UPDATE users SET terms_accepted_at = now() WHERE id = %s", (user["id"],))
+            referrals.attach(c, user, body.get("ref"))
             return user
     return db.run(go)
 
@@ -193,7 +203,8 @@ def login(body, ip, legacy_lookup=None):
 
 def _google_tokeninfo(credential):
     """Ask Google to check a Sign in with Google ID token. Returns its claims, or None."""
-    r = httpx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": credential}, timeout=10)
+    # POST so the token never appears in a URL (and so in request logs).
+    r = httpx.post("https://oauth2.googleapis.com/tokeninfo", data={"id_token": credential}, timeout=10)
     return r.json() if r.status_code == 200 else None
 
 
@@ -228,6 +239,7 @@ def google_login(body, ip):
                 c.execute("UPDATE users SET has_password = false, google_sub = %s, terms_accepted_at = now() "
                           "WHERE id = %s", (sub, u["id"]))
                 u["has_password"] = False
+                referrals.attach(c, u, body.get("ref"))
                 return u
         user = db.run(go) or db.one(f"SELECT {USER_COLS} FROM users WHERE email = %s", (email,))
         user["new"] = True

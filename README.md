@@ -23,6 +23,7 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 | `CRON_SECRET` | on Vercel | Lets Vercel Cron call `/api/cron` daily: deletes abandoned uploads and old sign-in records, settles jobs nobody reopened |
 | `SIGNUP_CODE` | optional | If set, new accounts need this invite code |
 | `GOOGLE_CLIENT_ID` | optional | OAuth Web client ID from Google Cloud. Shows "Continue with Google" on the sign-in page; add your site under Authorized JavaScript origins |
+| `REFERRAL_BONUS` / `REFERRAL_REWARD` | optional | Invite program: credits for a friend who joins with an invite link (default 250), and for the inviter when that friend's first payment is approved (default 1,000) |
 | `UPI_ID` | for payments | Your UPI ID (VPA) that customers pay to. Payments stay off until it is set |
 | `UPI_NAME` | optional | Payee name shown at checkout (default: BhashaVoice) |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Vercel Blob store used to pass large uploads to Sarvam and to keep accounts. Locally a `data/` folder is used instead. |

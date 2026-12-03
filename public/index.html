@@ -335,6 +335,17 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .g-note a{color:var(--muted)}
 .auth-or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--muted);font-size:12.5px;font-weight:600}
 .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.invite-card{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;padding:22px;margin:0 0 22px;background:linear-gradient(135deg,var(--brand-soft),var(--panel) 60%)}
+.invite-card h3{margin:0 0 6px;font-size:18px}
+.invite-card p{margin:0 0 14px;color:var(--ink-2);font-size:14px;line-height:1.55}
+.invite-link{display:flex;gap:8px}.invite-link input{flex:1;min-width:0;font-weight:600}
+.invite-share{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.invite-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:center}
+.invite-stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.invite-stats b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.invite-stats span{font-size:12px;color:var(--muted)}
+.invite-banner{background:var(--brand-soft);border:1px solid var(--brand-line);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;margin:0 0 14px}
+@media (max-width:760px){.invite-card{grid-template-columns:1fr}}
 .wallet-card{padding:20px 22px}
 .wallet-top{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
 .wallet-top .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -811,6 +822,15 @@ pre.code .k{color:#ff9a5c}
       <div class="card bill-card" id="bill-balance"></div>
       <div class="card bill-card"><h3>What things cost</h3><div class="tbl-wrap"><table class="tbl" id="bill-prices"></table></div></div>
     </div>
+    <div class="card invite-card" id="invite-card" hidden>
+      <div class="invite-left">
+        <h3>Invite friends, earn credits</h3>
+        <p id="invite-how"></p>
+        <div class="invite-link"><input class="txt" id="invite-url" readonly aria-label="Your invite link"><button class="btn btn-brand" id="invite-copy" type="button">Copy link</button></div>
+        <div class="invite-share"><a class="chip-btn" id="invite-wa" target="_blank" rel="noopener">Share on WhatsApp</a><button class="chip-btn" id="invite-share" type="button" hidden>More ways to share</button></div>
+      </div>
+      <div class="invite-stats" id="invite-stats"></div>
+    </div>
     <div id="bill-payg-wrap" hidden>
       <div class="sec-head" style="margin-top:6px"><h2>Pay as you go</h2><span class="note" style="color:var(--muted);font-size:13.5px">No subscription. Add any amount and pay only for what you use.</span></div>
       <div class="card payg-card">
@@ -885,6 +905,7 @@ pre.code .k{color:#ff9a5c}
   <div class="auth-panel"><form class="auth-card" id="auth-form" novalidate>
     <div class="brand" style="padding:0"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><g stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"><path d="M5 17v6M10.5 12v16M16 6v28M21.5 11v18M27 15v10M32.5 18v4"/></g></svg><div><div class="brand-name">BhashaVoice <span class="beta">Beta</span></div><small>AI Voice Studio for India</small></div></div>
     <h1 id="auth-title">Welcome back</h1><p id="auth-sub">Sign in to your BhashaVoice studio.</p>
+    <div class="invite-banner" id="auth-invite" hidden></div>
     <div id="g-wrap" hidden><div id="g-btn" class="g-btn"></div>
       <p class="g-note">By continuing with Google you agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms</a>, <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/legal.html#voice" target="_blank" rel="noopener">Voice Cloning Policy</a>.</p>
       <div class="auth-or"><span>or use email</span></div></div>
@@ -892,7 +913,7 @@ pre.code .k{color:#ff9a5c}
     <div class="field"><label class="lbl" for="auth-email">Email</label><input class="txt" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
     <div class="field"><label class="lbl" for="auth-pass">Password</label><input class="txt" id="auth-pass" type="password" autocomplete="current-password" placeholder="At least 8 characters" required></div>
     <div class="field" data-signup data-code hidden><label class="lbl" for="auth-code">Invite code</label><input class="txt" id="auth-code" autocomplete="off" placeholder="Ask the owner for a code"></div>
-    <label class="consent" data-signup hidden style="margin-top:12px"><input type="checkbox" id="auth-terms"> I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms</a>, <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/legal.html#voice" target="_blank" rel="noopener">Voice Cloning Policy</a>.</label>
+    <label class="consent" data-signup hidden style="margin-top:12px"><input type="checkbox" id="auth-terms"> <span>I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms</a>, <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/legal.html#voice" target="_blank" rel="noopener">Voice Cloning Policy</a>.</span></label>
     <div class="auth-err" id="auth-err" role="alert"></div>
     <button class="btn btn-brand" id="auth-go" type="submit" style="width:100%;height:48px;margin-top:4px">Sign in</button>
     <div class="auth-switch" id="auth-switch"></div>
@@ -1559,12 +1580,26 @@ async function renderUsage(){
   $("#bill-prices").innerHTML=`<tr><th>Feature</th><th class="num">Credits</th></tr>`+Object.values(d.prices).map(p=>`<tr><td>${esc(p.label)}</td><td class="num">${fmtN(p.credits)} <span style="color:var(--muted)">/ ${esc(p.unit)}</span></td></tr>`).join("");
   $("#bill-plans").innerHTML=Object.entries(d.plans).map(([k,p])=>`<div class="plan ${k===u.plan?"current":""}"><b>${esc(p.name)}</b><div class="price">${p.price_inr?"₹"+fmtN(p.price_inr):"Free"}<small>${p.price_inr?" / month":""}</small></div>${p.monthly_credits?`<span>${fmtN(p.monthly_credits)} credits every month</span>${d.payg?`<span style="color:var(--ok);font-weight:600">${fmtN(p.monthly_credits/p.price_inr)} credits per ₹1 (pay as you go: ${fmtN(d.payg.credits_per_rupee)})</span>`:""}<span>≈ ${fmtN(p.monthly_credits/((d.prices.tts_char||{}).credits||1)/1000)}K characters of speech</span>`:`<span>${fmtN(p.signup_credits||0)} credits once, to try it out</span><span>No card or payment needed</span>`}
     ${planButton(k,p,u,d.payments.enabled)}</div>`).join("");
-  renderPayg(d);
+  renderPayg(d); renderInvite();
   const packs=Object.entries(d.packs||{}); $("#bill-packs-wrap").hidden=!d.payments.enabled||!packs.length;
   $("#bill-packs").innerHTML=packs.map(([k,p])=>`<div class="plan"><b>${esc(p.name)}</b><div class="price">₹${fmtN(p.price_inr)}</div><span>One-time · added to your balance right away</span><button class="btn btn-ghost" data-buy="${k}" data-kind="pack">Buy · ₹${fmtN(p.price_inr)}</button></div>`).join("");
   $$("#bill-plans [data-buy], #bill-packs [data-buy]").forEach(b=>b.onclick=()=>busy(b,"Opening…",()=>startPayment(b.dataset.kind,b.dataset.buy)));
   renderMyPayments(d.payments.enabled);
   $("#bill-ledger").innerHTML=`<tr><th>When</th><th>What</th><th>Details</th><th class="num">Credits</th><th class="num">Balance</th></tr>`+(d.ledger.length?d.ledger.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(l.feature||"—")}</td><td style="color:var(--muted)">${esc(l.kind)}${l.note?" · "+esc(l.note):""}</td><td class="num ${l.delta>0?"plus":"minus"}">${l.delta>0?"+":""}${fmtN(l.delta)}</td><td class="num">${fmtN(l.balance)}</td></tr>`).join(""):`<tr><td colspan="5" style="color:var(--muted)">Nothing yet.</td></tr>`);
+}
+
+/* ---------- invite friends ---------- */
+async function renderInvite(){
+  let r; try{r=await api("/api/referral")}catch(e){return}
+  const card=$("#invite-card"), url=location.origin+"/?ref="+r.code; card.hidden=false;
+  $("#invite-how").innerHTML=`Share your link. Friends who sign up with it get <b>${fmtN(r.bonus)} bonus credits</b>, and you get <b>${fmtN(r.reward)} credits</b> when they make their first payment.`;
+  $("#invite-url").value=url;
+  const msg=`BhashaVoice pe 22+ Indian languages mein natural AI awaaz banao, apni awaaz clone karo aur videos dub karo. Mere link se judo aur ${fmtN(r.bonus)} extra free credits pao: ${url}`;
+  $("#invite-wa").href="https://wa.me/?text="+encodeURIComponent(msg);
+  $("#invite-copy").onclick=()=>{navigator.clipboard.writeText(url).then(()=>toast("Invite link copied"),()=>{$("#invite-url").select();toast("Press Ctrl+C to copy")})};
+  const sh=$("#invite-share"); sh.hidden=!navigator.share;
+  sh.onclick=()=>navigator.share({title:"BhashaVoice",text:msg,url}).catch(()=>{});
+  $("#invite-stats").innerHTML=`<div><b>${fmtN(r.joined)}</b><span>friends joined</span></div><div><b>${fmtN(r.paid)}</b><span>friends paid</span></div><div><b>${fmtN(r.earned)}</b><span>credits earned</span></div>`;
 }
 
 /* ---------- pay as you go ---------- */
@@ -1713,6 +1748,14 @@ $("#admin-q").oninput=()=>{clearTimeout(adminTimer);adminTimer=setTimeout(render
 
 /* ---------- accounts ---------- */
 let USER=null, AUTH={accounts:false};
+/* Invite links look like /?ref=CODE. Keep the code until the visitor signs up. */
+let REF=null;
+(()=>{
+  const q=new URLSearchParams(location.search), c=(q.get("ref")||"").trim().toUpperCase();
+  if(/^[A-Z0-9]{4,12}$/.test(c)){REF=c;try{localStorage.setItem("bv-ref",c)}catch(e){}}
+  else{try{REF=localStorage.getItem("bv-ref")}catch(e){}}
+  if(q.has("ref")){q.delete("ref");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}
+})();
 function showAuth(mode){
   const box=$("#auth"); if(!box.hidden&&!mode) return; box.hidden=false; if(Call.active) $("#call-end").click();
   const signup=mode==="signup";
@@ -1725,6 +1768,11 @@ function showAuth(mode){
   $("#auth-switch button").onclick=e=>showAuth(e.target.dataset.m);
   $("#auth-form").dataset.mode=signup?"signup":"login";
   renderGoogle(signup);
+  const inv=$("#auth-invite"); inv.hidden=true;
+  if(REF) fetch("/api/refinfo?code="+encodeURIComponent(REF)).then(r=>r.json()).then(d=>{
+    if(!d.inviter) return; inv.hidden=false;
+    inv.textContent=`🎁 ${d.inviter.name} invited you. Sign up to get ${fmtN(d.inviter.bonus)} bonus credits on top of your free trial.`;
+  }).catch(()=>{});
   setTimeout(()=>(signup?$("#auth-name"):$("#auth-email")).focus(),50);
 }
 /* Sign in with Google: the button gives us an ID token, the server checks it with Google. */
@@ -1736,7 +1784,7 @@ function loadGsi(){
 async function googleSignedIn(resp){
   $("#auth-err").textContent="";
   try{
-    const r=await fetch("/api/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:resp.credential})});
+    const r=await fetch("/api/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:resp.credential,ref:REF})});
     const j=await r.json().catch(()=>({error:"Server error"}));
     if(!r.ok) throw new Error(j.error||"Google sign-in failed.");
     location.reload();
@@ -1754,7 +1802,7 @@ $("#auth-form").onsubmit=async e=>{
   e.preventDefault(); const mode=e.target.dataset.mode, btn=$("#auth-go"), old=btn.textContent;
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>'+old; $("#auth-err").textContent="";
   try{
-    const r=await fetch("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value,accept_terms:$("#auth-terms").checked})});
+    const r=await fetch("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value,accept_terms:$("#auth-terms").checked,ref:REF})});
     const j=await r.json().catch(()=>({error:"Server error"}));
     if(!r.ok) throw new Error(j.error||"Something went wrong.");
     location.reload();
@@ -1771,9 +1819,10 @@ function renderUser(){
   $("#user-btn").onclick=e=>{
     e.stopPropagation(); const old=document.querySelector(".user-menu"); if(old){old.remove();return}
     const m=document.createElement("div"); m.className="user-menu";
-    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="usage">Billing &amp; usage</button><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button><button id="sign-out-all">Sign out on all devices</button><button id="delete-account" style="color:var(--err)">Delete account…</button>`;
+    m.innerHTML=`<div class="who"><b>${esc(USER.name||"")}</b><span>${esc(USER.email)}</span></div><button data-go="usage">Billing &amp; usage</button><button id="menu-invite">Invite friends · earn credits</button><button data-go="history">My projects</button><button data-go="clone">My voices</button><button id="sign-out">Sign out</button><button id="sign-out-all">Sign out on all devices</button><button id="delete-account" style="color:var(--err)">Delete account…</button>`;
     slot.style.position="relative"; slot.appendChild(m);
     $("#sign-out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location.reload()};
+    $("#menu-invite").onclick=()=>{go("usage");setTimeout(()=>$("#invite-card").scrollIntoView({behavior:"smooth",block:"center"}),600)};
     $("#delete-account").onclick=async()=>{
       if(!confirm("Delete your BhashaVoice account?\n\nThis permanently removes your account, credits, usage history, jobs and saved voices. It cannot be undone."))return;
       const pw=prompt(USER.has_password===false?"Type DELETE to confirm:":"Type your password to confirm:"); if(!pw)return;
@@ -1868,7 +1917,8 @@ $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading de
   try{AUTH=await (await fetch("/api/me")).json()}catch(e){AUTH={accounts:false}}
   USER=AUTH.user||null; PRICING={prices:AUTH.prices||{},plans:AUTH.plans||{},packs:AUTH.packs||{},payments:AUTH.payments||{}};
   if(AUTH.accounts&&!AUTH.database){toast("The database is not connected yet: sign-in is unavailable.",true);return}
-  if(AUTH.accounts&&!USER){showAuth();return}
+  if(AUTH.accounts&&!USER){showAuth(REF?"signup":undefined);return}
+  if(USER&&REF){REF=null;try{localStorage.removeItem("bv-ref")}catch(e){}}
   renderUser(); initSegs();
   DB.open(USER?"bhashavoice-"+USER.id.replace(/-/g,""):"bhashavoice").then(DB.all.bind(DB)).then(items=>{HISTORY=items.sort((a,b)=>b.at-a.at);updateHistCount();if($("#view-history").classList.contains("active"))renderHistory()});
   boot();

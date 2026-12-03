@@ -37,6 +37,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password boolean NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ref_code text UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_rewarded boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS users_referred_by_idx ON users (referred_by);
 CREATE TABLE IF NOT EXISTS payments (
     id           uuid PRIMARY KEY,
     user_id      uuid REFERENCES users(id) ON DELETE SET NULL,   -- kept for accounting if the user leaves
