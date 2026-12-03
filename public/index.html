@@ -311,6 +311,25 @@ a.chip-btn{text-decoration:none;color:var(--ink)}
 .payg-uses div{background:var(--hover);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
 .payg-uses b{display:block;font-size:16px;color:var(--ink)}
 @media (max-width:760px){.payg-card{grid-template-columns:1fr}}
+.stat-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stat-tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat-tile b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat-tile span{font-size:12.5px;color:var(--muted);font-weight:600}
+.stat-tile small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.signup-card{padding:18px 20px 14px;margin-bottom:14px;position:relative}
+.signup-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.signup-head h3{margin:0;font-size:15px}.signup-head span{font-size:12.5px;color:var(--muted)}
+.signup-chart{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid var(--line)}
+.signup-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:default}
+.signup-bar i{display:block;width:100%;max-width:28px;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px}
+.signup-bar.zero i{background:var(--line)}
+.signup-bar:hover i{filter:brightness(.9)}
+.signup-bar em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.signup-axis{display:flex;gap:4px;margin-top:6px}
+.signup-axis span{flex:1;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap}
+.signup-tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;transform:translate(-50%,-100%);white-space:nowrap}
+@media (max-width:900px){.stat-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.signup-bar em{display:none}}
 .wallet-card{padding:20px 22px}
 .wallet-top{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
 .wallet-top .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -811,8 +830,15 @@ pre.code .k{color:#ff9a5c}
   </section>
 
   <section class="view" id="view-admin">
-    <div class="page-head"><div><h1>Admin</h1><p>Users, plans and credits. Changes take effect immediately.</p></div>
+    <div class="page-head"><div><h1>Admin</h1><p>Your users, payments and Sarvam wallet at a glance.</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="admin-maint" title="Clean up old uploads and settle unfinished jobs (also runs daily)">Run maintenance</button><div class="search" style="position:relative;min-width:260px"><input class="txt" id="admin-q" placeholder="Search email or name"></div></div></div>
+    <div class="stat-tiles" id="admin-tiles"></div>
+    <div class="card signup-card">
+      <div class="signup-head"><h3>New sign-ups · last 14 days</h3><span id="signup-total"></span></div>
+      <div class="signup-chart" id="signup-chart" role="img"></div>
+      <div class="signup-axis" id="signup-axis"></div>
+      <div class="signup-tip" id="signup-tip" hidden></div>
+    </div>
     <div class="card wallet-card" id="wallet-card" style="margin-bottom:22px"></div>
     <div class="sec-head"><h2>Payments to verify</h2><span class="note" id="admin-pay-note" style="color:var(--muted);font-size:13.5px">Match the UTR and amount in your bank or UPI app before approving.</span>
       <div class="select-wrap" style="margin-left:auto;width:170px"><select class="ctl" id="admin-pay-status"><option value="submitted">Waiting</option><option value="pending">Not paid yet</option><option value="all">All</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
@@ -986,7 +1012,7 @@ function go(target){
   else window.scrollTo({top:0,behavior:"smooth"});
   if(view==="history") renderHistory();
   if(view==="usage") renderUsage();
-  if(view==="admin"){renderAdmin();renderAdminPayments();renderWallet()}
+  if(view==="admin"){renderStats();renderAdmin();renderAdminPayments();renderWallet()}
   try{localStorage.setItem("bv-view",target)}catch(e){}
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
@@ -1610,6 +1636,30 @@ async function renderAdminPayments(){
   });
 }
 $("#admin-pay-status").onchange=renderAdminPayments;
+
+/* ---------- admin stats ---------- */
+async function renderStats(){
+  let s; try{s=await api("/api/adminstats")}catch(e){return}
+  const t=(v,label,sub)=>`<div class="stat-tile"><span>${label}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  $("#admin-tiles").innerHTML=t(fmtN(s.users.total),"Total users",`+${fmtN(s.users.month)} in 30 days`)
+    +t(fmtN(s.users.today),"Joined today","")+t(fmtN(s.users.week),"Joined this week","last 7 days")
+    +t(fmtN(s.active.week),"Active users",`${fmtN(s.active.day)} in last 24 h`)
+    +t(fmtN(s.customers),"Paying customers",s.users.total?`${Math.round(s.customers/s.users.total*100)}% of users`:"")
+    +t(rs(s.revenue_30d),"Revenue · 30 days",`${rs(s.revenue)} all time`);
+  const days=s.signups, max=Math.max(1,...days.map(d=>d.n)), sum=days.reduce((a,d)=>a+d.n,0);
+  const lbl=d=>new Date(d+"T00:00:00").toLocaleDateString([], {day:"numeric",month:"short"});
+  $("#signup-total").textContent=`${fmtN(sum)} in 14 days`;
+  const peak=days.reduce((a,d,i)=>d.n>days[a].n?i:a,0);
+  $("#signup-chart").setAttribute("aria-label",days.map(d=>`${lbl(d.day)}: ${d.n}`).join(", "));
+  $("#signup-chart").innerHTML=days.map((d,i)=>`<div class="signup-bar${d.n?"":" zero"}" data-i="${i}">${(i===peak&&d.n)||(i===days.length-1&&d.n)?`<em>${d.n}</em>`:""}<i style="height:${d.n?Math.max(4,d.n/max*100):2}%"></i></div>`).join("");
+  $("#signup-axis").innerHTML=days.map((d,i)=>`<span>${i%3===1||i===days.length-1?(i===days.length-1?"Today":lbl(d.day)):""}</span>`).join("");
+  const tip=$("#signup-tip"), card=tip.parentElement;
+  $$("#signup-chart .signup-bar").forEach(b=>{
+    b.onmouseenter=()=>{const d=days[b.dataset.i],r=b.getBoundingClientRect(),c=card.getBoundingClientRect(),bar=b.querySelector("i").getBoundingClientRect();
+      tip.textContent=`${lbl(d.day)}: ${d.n} sign-up${d.n===1?"":"s"}`;tip.hidden=false;tip.style.left=(r.left-c.left+r.width/2)+"px";tip.style.top=(bar.top-c.top-6)+"px"};
+    b.onmouseleave=()=>tip.hidden=true;
+  });
+}
 
 /* ---------- Sarvam wallet (admin) ---------- */
 const rs=n=>"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:0});

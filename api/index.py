@@ -942,6 +942,31 @@ AUTH_HEADER = contextvars.ContextVar("authorization", default="")
 STALE_JOB_DAYS = 3
 
 
+def api_admin_stats(_):
+    """Headline numbers for the Admin page, counted in Indian time (IST)."""
+    _admin()
+    ist = "(now() AT TIME ZONE 'Asia/Kolkata')::date"
+    u = db.one(f"""SELECT count(*) AS total,
+        count(*) FILTER (WHERE (created_at AT TIME ZONE 'Asia/Kolkata')::date = {ist}) AS today,
+        count(*) FILTER (WHERE created_at > now() - interval '7 days') AS week,
+        count(*) FILTER (WHERE created_at > now() - interval '30 days') AS month
+        FROM users WHERE NOT is_admin""")
+    active = db.one("""SELECT count(DISTINCT l.user_id) FILTER (WHERE l.created_at > now() - interval '1 day') AS day,
+        count(DISTINCT l.user_id) AS week FROM credit_ledger l JOIN users u ON u.id = l.user_id
+        WHERE l.kind = 'usage' AND l.created_at > now() - interval '7 days' AND NOT u.is_admin""")
+    pay = db.one("""SELECT count(DISTINCT user_id) AS customers, COALESCE(SUM(amount_inr), 0) AS revenue,
+        COALESCE(SUM(amount_inr) FILTER (WHERE decided_at > now() - interval '30 days'), 0) AS revenue_30d
+        FROM payments WHERE status = 'approved'""")
+    days = db.all_rows(f"""SELECT d::date AS day, count(u.id) AS n
+        FROM generate_series({ist} - 13, {ist}, interval '1 day') d
+        LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date AND NOT u.is_admin
+        GROUP BY d ORDER BY d""")
+    return {"users": {k: int(u[k]) for k in ("total", "today", "week", "month")},
+            "active": {"day": int(active["day"]), "week": int(active["week"])},
+            "customers": int(pay["customers"]), "revenue": float(pay["revenue"]), "revenue_30d": float(pay["revenue_30d"]),
+            "signups": [{"day": r["day"].isoformat(), "n": int(r["n"])} for r in days]}
+
+
 def api_admin_wallet(_):
     _admin()
     return wallet.status()
@@ -1003,7 +1028,7 @@ GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices":
               "/api/longsttstatus": api_longstt_status, "/api/dubjobstatus": api_dubjob_status,
               "/api/jobs": api_jobs, "/api/usage": api_usage, "/api/adminusers": api_admin_users, "/api/cron": api_cron,
               "/api/payment": api_pay_show, "/api/payments": api_payments, "/api/adminpayments": api_admin_payments,
-              "/api/sarvamwallet": api_admin_wallet}
+              "/api/sarvamwallet": api_admin_wallet, "/api/adminstats": api_admin_stats}
 
 
 class Handler(BaseHTTPRequestHandler):

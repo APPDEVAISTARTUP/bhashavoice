@@ -126,3 +126,14 @@ def test_static_pages_send_security_headers(base_url):
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
     assert r.headers["X-Frame-Options"] == "DENY"
     assert httpx.get(base_url + "/legal.html").status_code == 200
+
+
+def test_admin_stats_count_users_and_customers(make_user, sarvam):
+    admin = make_user("admin@example.com")
+    a, b = make_user("a@example.com"), make_user("b@example.com")
+    a.post("/api/tts", json={"text": "hello"})
+    assert a.get("/api/adminstats").status_code == 403
+    s = admin.get("/api/adminstats").json()
+    assert s["users"] == {"total": 2, "today": 2, "week": 2, "month": 2}
+    assert s["active"]["week"] == 1 and s["customers"] == 0
+    assert len(s["signups"]) == 14 and s["signups"][-1]["n"] == 2
