@@ -1,3 +1,5 @@
 sarvamai
 psycopg[binary]
 segno
+pypdf
+python-docx

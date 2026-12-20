@@ -564,7 +564,8 @@ pre.code .k{color:#ff9a5c}
     <button data-go="dub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>AI Dubbing</button>
     <button data-go="stt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Speech to Text</button>
     <button data-go="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>Voice Agent</button>
-    <button data-go="interpreter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13l-3-3M21 17H8l3 3"/></svg>Live Interpreter<span class="new-tag">New</span></button>
+    <button data-go="audiobook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v15.5M8 7h8M8 11h6"/></svg>AI Audiobook Maker<span class="new-tag">New</span></button>
+     <button data-go="interpreter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13l-3-3M21 17H8l3 3"/></svg>Live Interpreter<span class="new-tag">New</span></button>
     <div class="nav-sep">Workspace</div>
     <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="count" id="hist-count">0</span></button>
     <button data-go="usage" data-needs-account hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Billing &amp; Usage</button>
@@ -888,6 +889,25 @@ pre.code .k{color:#ff9a5c}
     <div class="hist" id="hist-list"></div>
   </section>
 
+  <!-- ============ AUDIOBOOK MAKER ============ -->
+  <section class="view" id="view-audiobook">
+    <div class="page-head"><div><h1>AI Audiobook Maker</h1><p>Turn a document into a narrated audiobook, chapter by chapter.</p></div></div>
+    <div class="card" style="padding:24px;margin-bottom:18px">
+      <h3 style="margin-top:0">1. Upload your book</h3><p class="note">PDF, DOCX or TXT · Up to 25 MB · Selectable text only.</p>
+      <label class="btn btn-ghost" for="ab-file">Choose document</label><input id="ab-file" type="file" accept=".pdf,.docx,.txt" style="display:none">
+      <span id="ab-file-name" class="note" style="margin-left:10px">No document selected</span><div id="ab-extract-status" class="note" style="margin-top:12px"></div>
+    </div>
+    <div class="card" style="padding:24px;margin-bottom:18px" id="ab-settings" hidden>
+      <h3 style="margin-top:0">2. Narration settings</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">
+        <label><span class="lbl">Language</span><select class="ctl" id="ab-lang"></select></label>
+        <label><span class="lbl">Narrator voice</span><select class="ctl" id="ab-voice"></select></label>
+      </div>
+      <p class="note" id="ab-summary" style="margin:12px 0"></p><button class="btn btn-brand" id="ab-generate" type="button">Generate audiobook</button><span class="note" id="ab-cost" style="margin-left:10px"></span>
+    </div>
+    <div class="card" style="padding:24px" id="ab-results" hidden><h3 style="margin-top:0">3. Your audiobook</h3><div id="ab-progress" class="note" style="margin-bottom:14px"></div><div id="ab-chapters"></div><div id="ab-full-wrap" hidden style="margin-top:18px"><a class="btn btn-brand" id="ab-full-download" download="audiobook.mp3">Download full audiobook (MP3)</a></div></div>
+  </section>
+
   <!-- ============ API ============ -->
   <section class="view" id="view-usage">
     <div class="page-head"><div><h1>Billing &amp; Usage</h1><p>Every action spends credits. Failed requests are refunded automatically.</p></div></div>
@@ -1107,7 +1127,7 @@ const TAB_VIEWS=["tts","clone","dub","stt","agent"];
 /* ---------- pages (URLs) ---------- */
 const PAGES={home:["/","AI Voice Studio for India"],tts:["/text-to-speech","Text to Speech"],clone:["/voice-cloning","Voice Cloning"],
   dub:["/dubbing","AI Dubbing"],stt:["/speech-to-text","Speech to Text"],agent:["/voice-agent","Voice Agent"],interpreter:["/interpreter","Bhasha Bridge · Live Interpreter"],
-  library:["/voices","Voice Library"],history:["/projects","Projects"],usage:["/billing","Billing & Usage"],
+  library:["/voices","Voice Library"],audiobook:["/audiobook-maker","AI Audiobook Maker"],history:["/projects","Projects"],usage:["/billing","Billing & Usage"],
   api:["/developers","API for developers"],admin:["/admin","Admin"]};
 const TOOL_SUB={tts:"Turn text into natural speech in 22+ Indian languages.",clone:"Clone a voice from a short recording and make it say anything.",
   dub:"Translate speech into another Indian language, or dub a whole video.",stt:"Turn audio and video into text, with timestamps and speakers.",
@@ -1319,6 +1339,39 @@ function initTTS(){
   };
 }
 
+/* ---------- AI audiobook maker ---------- */
+let AB={text:"",chapters:[],filename:"",blobs:[]};
+function audiobookChapters(text){
+  const lines=text.split(/\n+/), chapters=[];let title="Introduction",body=[];
+  const heading=/^(chapter\s+\w+|अध्याय\s*\d*.*|प्रकरण\s*\d*.*|part\s+\w+.*)$/i;
+  for(const line of lines){const t=line.trim();if(!t)continue;if(heading.test(t)&&body.length){chapters.push({title,text:body.join(" ").trim()});title=t;body=[]}else if(heading.test(t)&&!body.length)title=t;else body.push(t)}
+  if(body.length)chapters.push({title,text:body.join(" ").trim()});return chapters.filter(c=>c.text);
+}
+function audiobookChunks(text,limit=1200){
+  const out=[];let current="";
+  for(const sentence of text.split(/(?<=[.!?।॥])\s+/)){
+    let part=sentence;
+    while(part.length>limit){if(current){out.push(current);current=""}out.push(part.slice(0,limit));part=part.slice(limit)}
+    if(current&&current.length+part.length+1>limit){out.push(current);current=part}else current=(current+" "+part).trim();
+  }
+  if(current)out.push(current);return out;
+}
+function initAudiobook(){
+  const file=$("#ab-file"),lang=$("#ab-lang"),voice=$("#ab-voice");
+  META.tts_languages.forEach(code=>lang.add(new Option(LANG[code]?.name||code,code)));lang.value="hi-IN";
+  const fillVoices=()=>{const target=LANG[lang.value]?.name||lang.value,list=META.voices.filter(v=>v.model==="bulbul:v3"||v.lang===target||v.lang==="Multilingual");voice.innerHTML=list.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name+' · '+v.style)+'</option>').join("");const p=list.find(v=>v.id==="simran_hi_narration")||list[0];if(p)voice.value=p.id};
+  lang.onchange=fillVoices;fillVoices();
+  file.onchange=async()=>{const f=file.files[0];if(!f)return;$("#ab-file-name").textContent=f.name;$("#ab-settings").hidden=true;$("#ab-results").hidden=true;if(f.size>25*1024*1024){toast("Documents can be at most 25 MB.",true);return}
+    $("#ab-extract-status").textContent="Uploading and extracting text…";
+    try{const up=await uploadFile(f),ex=await api("/api/audiobook-extract",{...up,filename:f.name});AB={text:ex.text,chapters:audiobookChapters(ex.text),filename:f.name,blobs:[]};if(!AB.chapters.length)throw new Error("No readable chapter text was found.");$("#ab-summary").textContent=AB.chapters.length+" chapter(s) detected · "+fmtN(ex.characters)+" characters.";$("#ab-extract-status").textContent="Document ready. Choose a narrator and generate.";$("#ab-settings").hidden=false;$("#ab-cost").textContent="Estimated cost: "+fmtN(cost("tts_char",ex.characters))+" credits; charged as generated."}
+    catch(e){$("#ab-extract-status").textContent=e.message;toast(e.message,true)}};
+  $("#ab-generate").onclick=()=>busy($("#ab-generate"),"Generating…",async()=>{if(!AB.chapters.length)throw new Error("Upload a document first.");$("#ab-results").hidden=false;$("#ab-chapters").innerHTML="";$("#ab-full-wrap").hidden=true;AB.blobs=[];const all=[];
+    for(let ci=0;ci<AB.chapters.length;ci++){const ch=AB.chapters[ci],parts=audiobookChunks(ch.text,1200),bufs=[];$("#ab-progress").textContent="Generating chapter "+(ci+1)+" of "+AB.chapters.length+"…";const row=document.createElement("div");row.className="card";row.style.cssText="padding:16px;margin:12px 0";row.innerHTML="<b>"+esc(ch.title)+"</b><p class='note'>"+fmtN(ch.text.length)+" characters</p><span class='note'>Generating…</span>";$("#ab-chapters").appendChild(row);
+      for(let pi=0;pi<parts.length;pi++){const r=await api("/api/tts",{text:parts[pi],language_code:lang.value,speaker:voice.value,pace:1.0,pitch:0});const bytes=b64ToBytes(r.audio);bufs.push(bytes);all.push(bytes);row.querySelector(".note:last-child").textContent="Generated "+(pi+1)+" / "+parts.length+" segments"}
+      const blob=new Blob(bufs,{type:"audio/mpeg"});AB.blobs.push(blob);const url=URL.createObjectURL(blob),link=document.createElement("a");link.className="btn btn-ghost";link.href=url;link.download="chapter-"+String(ci+1).padStart(2,"0")+".mp3";link.textContent="Download chapter MP3";row.appendChild(link);const audio=document.createElement("audio");audio.controls=true;audio.src=url;audio.style.cssText="display:block;width:100%;margin-top:12px";row.appendChild(audio)}
+    const full=new Blob(all,{type:"audio/mpeg"}),url=URL.createObjectURL(full);$("#ab-full-download").href=url;$("#ab-full-download").download=(AB.filename.replace(/\.[^.]+$/,"")||"audiobook")+".mp3";$("#ab-full-wrap").hidden=false;$("#ab-progress").textContent="Audiobook complete — "+AB.chapters.length+" chapter(s) generated.";toast("Audiobook generated successfully!")});
+}
+ 
 /* ---------- popular voices & languages ---------- */
 function renderPopular(){
   $("#pop-list").innerHTML=POPULAR.filter(([id])=>voiceById(id)).map(([id,badge])=>{const v=voiceById(id);
@@ -2147,7 +2200,7 @@ $("#hero-demo").onclick=e=>{const b=e.currentTarget;go("tts");busy(b,"Loading de
 function boot(){fetch("/api/meta").then(r=>r.json()).then(m=>{
   META=m; m.languages.forEach(l=>LANG[l.code]=l); buildPersons();
   $("#voice-count").textContent=m.voices.length; $("#st-voices").textContent=m.voices.length; $("#feat-voices").textContent=m.voices.length;
-  initTTS(); initBridge(); renderPopular(); renderLangChips(); initClone(); initDub(); initSTT(); initAgent(); initLibrary(); initAPI(); initLongSTT(); initVideoDub();
+  initTTS(); initBridge(); renderPopular(); renderLangChips(); initClone(); initDub(); initSTT(); initAgent(); initLibrary(); initAPI(); initLongSTT(); initVideoDub(); initAudiobook();
   const v=pageFromPath(location.pathname);
   if(v&&v!=="home") go(v,{fromHistory:true}); else if(!v) history.replaceState(null,"","/");
 }).catch(()=>toast("Could not reach the BhashaVoice server.",true))}
