@@ -38,7 +38,7 @@ client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 # The backend package reads its settings from the environment, so import it after .env is loaded.
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT))
-from backend import accounts, billing, db, payments, referrals, wallet  # noqa: E402
+from backend import accounts, audiobook, billing, db, payments, referrals, wallet  # noqa: E402
 from backend.billing import Bill, InsufficientCredits, price  # noqa: E402
 
 CHAT_MODEL = "sarvam-105b-conversations"
@@ -558,6 +558,20 @@ def _upload_refs(body):
     return refs
 
 
+def api_audiobook_extract(body):
+    """Extract a supported document from temporary upload chunks; never retain the source."""
+    refs = _upload_refs(body)
+    filename = (body.get("filename") or "").strip()
+    try:
+        total = sum(STORE.size(ref) for ref in refs)
+        if total > audiobook.MAX_DOCUMENT_BYTES:
+            raise ValueError("Documents can be at most 25 MB.")
+        data = b"".join(chunk for ref in refs for chunk in STORE.iter(ref))
+        return audiobook.extract_document(data, filename)
+    finally:
+        STORE.delete(refs)
+
+
 def _push_to(url, refs, content_type=None):
     """Stream the stored chunks, in order, as one PUT to a presigned upload URL."""
     total = sum(STORE.size(r) for r in refs)
@@ -1065,7 +1079,7 @@ PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/log
 ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
-          "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/hidejob": api_hide_job,
+          "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
           "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
