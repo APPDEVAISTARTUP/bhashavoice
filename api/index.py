@@ -563,10 +563,14 @@ def api_audiobook_extract(body):
     refs = _upload_refs(body)
     filename = (body.get("filename") or "").strip()
     try:
-        total = sum(STORE.size(ref) for ref in refs)
-        if total > audiobook.MAX_DOCUMENT_BYTES:
-            raise ValueError("Documents can be at most 25 MB.")
-        data = b"".join(chunk for ref in refs for chunk in STORE.iter(ref))
+        chunks, total = [], 0
+        for ref in refs:
+            for chunk in STORE.iter(ref):
+                total += len(chunk)
+                if total > audiobook.MAX_DOCUMENT_BYTES:
+                    raise ValueError("Documents can be at most 25 MB.")
+                chunks.append(chunk)
+        data = b"".join(chunks)
         return audiobook.extract_document(data, filename)
     finally:
         STORE.delete(refs)
