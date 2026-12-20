@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
-MAX_EXTRACTED_CHARS = 300_000
+MAX_EXTRACTED_CHARS = 30_000
 
 
 def extract_document(data: bytes, filename: str) -> dict:
@@ -46,5 +46,5 @@ def extract_document(data: bytes, filename: str) -> dict:
     if not text:
         raise ValueError("No selectable text was found. Scanned PDFs need OCR before they can be used.")
     if len(text) > MAX_EXTRACTED_CHARS:
-        raise ValueError("This document is too long for the first audiobook version (maximum 300,000 characters).")
+        raise ValueError("This document is too long for the first audiobook version (maximum 30,000 characters).")
     return {"text": text, "characters": len(text), "filename": Path(filename).name}
