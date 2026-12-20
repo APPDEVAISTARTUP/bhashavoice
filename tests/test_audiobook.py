@@ -33,6 +33,11 @@ def test_reject_unsupported_and_empty_documents():
         extract_document(b"", "book.txt")
 
 
+def test_reject_excessively_long_extracted_text():
+    with pytest.raises(ValueError, match="30,000 characters"):
+        extract_document(("x" * 30_001).encode("utf-8"), "book.txt")
+
+
 def test_reject_oversized_documents():
     with pytest.raises(ValueError, match="25 MB"):
         extract_document(b"x" * (25 * 1024 * 1024 + 1), "book.txt")
