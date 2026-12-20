@@ -568,7 +568,7 @@ pre.code .k{color:#ff9a5c}
     <div class="nav-sep">Workspace</div>
     <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="count" id="hist-count">0</span></button>
     <button data-go="usage" data-needs-account hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Billing &amp; Usage</button>
-    <button data-go="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>API</button>
+    <button type="button" disabled aria-disabled="true" title="Coming soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>API <small>Coming soon</small></button>
     <button data-go="admin" data-needs-admin hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></svg>Admin<span class="badge-n" id="admin-badge" hidden></span></button>
   </nav>
   <div class="promo">
@@ -578,7 +578,7 @@ pre.code .k{color:#ff9a5c}
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>22+ Indian languages</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Natural &amp; human-like</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Instant voice cloning</li>
-      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Simple REST API</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Developer API · Coming soon</li>
     </ul>
     <svg class="wave" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C60 10 110 60 170 34 S260 12 300 30 V60 H0Z" fill="#ffe3cf"/><path d="M0 46 C70 22 120 62 180 40 S265 22 300 38" fill="none" stroke="#ff8a3d" stroke-width="2.5"/></svg>
   </div>
@@ -597,7 +597,7 @@ pre.code .k{color:#ff9a5c}
       <button data-go="library">Voices</button>
       <button data-go="dub">Dubbing</button>
       <button data-go="agent">Agents</button>
-      <button data-go="api">Developers</button>
+      <button type="button" disabled aria-disabled="true" title="Coming soon">Developers · Coming soon</button>
     </nav>
     <div class="top-right">
       <span class="pill hide-sm" id="live-pill"><span class="dot"></span>All systems live</span>
@@ -839,7 +839,7 @@ pre.code .k{color:#ff9a5c}
         <button class="feat" data-go="library"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span><div><b>Voice Library <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span><span id="feat-voices">250+</span> natural voices across styles and languages</span></div></button>
         <button class="feat" data-go="clone"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><b>Voice Cloning <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Clone any voice from a few seconds of audio</span></div></button>
         <button class="feat" data-go="dub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></span><div><b>AI Dubbing <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Speak once, hear it in 11 Indian languages</span></div></button>
-        <button class="feat" data-go="api"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span><div><b>API Access <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b><span>Integrate BhashaVoice into your app</span></div></button>
+        <button class="feat" type="button" disabled aria-disabled="true"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span><div><b>API Access · Coming soon</b><span>Developer API is temporarily unavailable.</span></div></button>
       </div>
     </div>
   </section>
@@ -946,8 +946,9 @@ pre.code .k{color:#ff9a5c}
   </section>
 
   <section class="view" id="view-api">
-    <div class="page-head"><div><h1>Developers</h1><p>Every feature in the studio is a simple JSON endpoint. Audio is sent and returned as base64.</p></div></div>
-    <div class="api-grid" id="api-grid"></div>
+    <div class="page-head"><div><h1>Developer API <span class="new-tag big">Coming soon</span></h1><p>Our public API access is temporarily unavailable while we improve the developer experience.</p></div></div>
+    <div class="card" style="padding:28px;text-align:center;margin-top:18px"><h2 style="margin:0 0 8px">Coming soon</h2><p style="margin:0;color:var(--muted)">BhashaVoice API access is temporarily disabled. Please check back soon.</p></div>
+    <div class="api-grid" id="api-grid" hidden></div>
   </section>
   </main>
 </div>
