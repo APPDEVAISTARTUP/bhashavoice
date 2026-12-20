@@ -210,6 +210,23 @@ def _uid():
 
 
 # ================================================================ quick features (billed per request)
+def api_audiobook_translate(body):
+    """Translate each audiobook text segment into the user's selected narration language."""
+    text = (body.get("text") or "").strip()
+    target = (body.get("target_language_code") or "").strip()
+    if not text:
+        raise ValueError("Text is empty.")
+    if not target or target not in TTS_LANGS:
+        raise ValueError("Choose a supported audiobook narration language.")
+    if len(text) > 5000:
+        raise ValueError("Translation segment is too long.")
+    detected = client.text.identify_language(input=text)
+    source = getattr(detected, "language_code", None) or "unknown"
+    translated = text if source == target else translate(text, source, target)
+    return {"translated_text": translated, "source_language_code": source,
+            "target_language_code": target}
+
+
 def api_tts(body):
     text = (body.get("text") or "").strip()
     if not text:
@@ -1080,7 +1097,7 @@ AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/d
              "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
-ROUTES = {"/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
+ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
