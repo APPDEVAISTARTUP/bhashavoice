@@ -1347,6 +1347,15 @@ function audiobookChapters(text){
   for(const line of lines){const t=line.trim();if(!t)continue;if(heading.test(t)&&body.length){chapters.push({title,text:body.join(" ").trim()});title=t;body=[]}else if(heading.test(t)&&!body.length)title=t;else body.push(t)}
   if(body.length)chapters.push({title,text:body.join(" ").trim()});return chapters.filter(c=>c.text);
 }
+function audiobookChunks(text,limit=1200){
+  const out=[];let current="";
+  for(const sentence of text.split(/(?<=[.!?।॥])\s+/)){
+    let part=sentence;
+    while(part.length>limit){if(current){out.push(current);current=""}out.push(part.slice(0,limit));part=part.slice(limit)}
+    if(current&&current.length+part.length+1>limit){out.push(current);current=part}else current=(current+" "+part).trim();
+  }
+  if(current)out.push(current);return out;
+}
 function initAudiobook(){
   const file=$("#ab-file"),lang=$("#ab-lang"),voice=$("#ab-voice");
   META.tts_languages.forEach(code=>lang.add(new Option(LANG[code]?.name||code,code)));lang.value="hi-IN";
@@ -1357,7 +1366,7 @@ function initAudiobook(){
     try{const up=await uploadFile(f),ex=await api("/api/audiobook-extract",{...up,filename:f.name});AB={text:ex.text,chapters:audiobookChapters(ex.text),filename:f.name,blobs:[]};if(!AB.chapters.length)throw new Error("No readable chapter text was found.");$("#ab-summary").textContent=AB.chapters.length+" chapter(s) detected · "+fmtN(ex.characters)+" characters.";$("#ab-extract-status").textContent="Document ready. Choose a narrator and generate.";$("#ab-settings").hidden=false;$("#ab-cost").textContent="Estimated cost: "+fmtN(cost("tts_char",ex.characters))+" credits; charged as generated."}
     catch(e){$("#ab-extract-status").textContent=e.message;toast(e.message,true)}};
   $("#ab-generate").onclick=()=>busy($("#ab-generate"),"Generating…",async()=>{if(!AB.chapters.length)throw new Error("Upload a document first.");$("#ab-results").hidden=false;$("#ab-chapters").innerHTML="";$("#ab-full-wrap").hidden=true;AB.blobs=[];const all=[];
-    for(let ci=0;ci<AB.chapters.length;ci++){const ch=AB.chapters[ci],parts=splitText(ch.text,1200),bufs=[];$("#ab-progress").textContent="Generating chapter "+(ci+1)+" of "+AB.chapters.length+"…";const row=document.createElement("div");row.className="card";row.style.cssText="padding:16px;margin:12px 0";row.innerHTML="<b>"+esc(ch.title)+"</b><p class='note'>"+fmtN(ch.text.length)+" characters</p><span class='note'>Generating…</span>";$("#ab-chapters").appendChild(row);
+    for(let ci=0;ci<AB.chapters.length;ci++){const ch=AB.chapters[ci],parts=audiobookChunks(ch.text,1200),bufs=[];$("#ab-progress").textContent="Generating chapter "+(ci+1)+" of "+AB.chapters.length+"…";const row=document.createElement("div");row.className="card";row.style.cssText="padding:16px;margin:12px 0";row.innerHTML="<b>"+esc(ch.title)+"</b><p class='note'>"+fmtN(ch.text.length)+" characters</p><span class='note'>Generating…</span>";$("#ab-chapters").appendChild(row);
       for(let pi=0;pi<parts.length;pi++){const r=await api("/api/tts",{text:parts[pi],language_code:lang.value,speaker:voice.value,pace:1.0,pitch:0});const bytes=b64ToBytes(r.audio);bufs.push(bytes);all.push(bytes);row.querySelector(".note:last-child").textContent="Generated "+(pi+1)+" / "+parts.length+" segments"}
       const blob=new Blob(bufs,{type:"audio/mpeg"});AB.blobs.push(blob);const url=URL.createObjectURL(blob),link=document.createElement("a");link.className="btn btn-ghost";link.href=url;link.download="chapter-"+String(ci+1).padStart(2,"0")+".mp3";link.textContent="Download chapter MP3";row.appendChild(link);const audio=document.createElement("audio");audio.controls=true;audio.src=url;audio.style.cssText="display:block;width:100%;margin-top:12px";row.appendChild(audio)}
     const full=new Blob(all,{type:"audio/mpeg"}),url=URL.createObjectURL(full);$("#ab-full-download").href=url;$("#ab-full-download").download=(AB.filename.replace(/\.[^.]+$/,"")||"audiobook")+".mp3";$("#ab-full-wrap").hidden=false;$("#ab-progress").textContent="Audiobook complete — "+AB.chapters.length+" chapter(s) generated.";toast("Audiobook generated successfully!")});
