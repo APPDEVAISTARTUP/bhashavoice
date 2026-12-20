@@ -692,7 +692,7 @@ pre.code .k{color:#ff9a5c}
 
         <!-- DUB -->
         <div class="panel" id="panel-dub">
-          <div class="seg-ctl" data-seg="dub"><button class="active" data-mode="quick">Voice clip <small>≤30 s</small></button><button data-mode="video">Video dubbing <small>MP4 · up to 300 MB</small></button></div>
+          <div class="seg-ctl" data-seg="dub"><button class="active" data-mode="quick">Voice clip <small>≤30 s</small></button><button data-mode="video" disabled aria-disabled="true" title="Coming soon">Video dubbing <small>Coming soon</small></button></div>
           <div data-mode-of="dub" data-mode="quick">
           <div class="drop" id="dub-drop"></div>
           <div class="grid3 field">
@@ -716,6 +716,12 @@ pre.code .k{color:#ff9a5c}
           </div>
           </div>
           <div data-mode-of="dub" data-mode="video" hidden>
+            <div class="card" style="padding:28px;text-align:center;margin-top:12px">
+              <div style="font-size:30px;margin-bottom:8px">🎬</div>
+              <h3 style="margin:0 0 6px">Video dubbing — Coming Soon</h3>
+              <p style="margin:0;color:var(--muted)">Video dubbing is temporarily unavailable while we make improvements. Please check back soon.</p>
+            </div>
+            <div hidden>
             <div class="drop file-drop" id="vdub-drop"><span class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
               <div class="drop-body"><b>Upload a video to dub</b><span id="vdub-label">MP4 up to 300 MB · drag and drop works too</span></div>
               <label class="btn btn-ghost file-lbl">Choose video<input type="file" id="vdub-file" accept="video/mp4,video/*"></label></div>
@@ -732,6 +738,7 @@ pre.code .k{color:#ff9a5c}
             <div class="progress" id="vdub-prog" hidden><div class="row"><span class="ptitle"></span><span class="pnum"></span></div><div class="bar"><i></i></div></div>
             <div class="dub-results" id="vdub-out"></div>
             <div class="jobs" id="vdub-jobs"></div>
+</div>
           </div>
         </div>
 
