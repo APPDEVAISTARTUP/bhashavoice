@@ -11,7 +11,7 @@ var toggle=document.createElement("button");toggle.type="button";toggle.innerHTM
 toggle.style.cssText="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:14.5px;color:var(--ink-2)";
 var submenu=document.createElement("div");submenu.style.cssText="display:none;flex-direction:column;gap:2px;padding:3px 0 5px 16px";
 toggle.addEventListener("click",function(){var opened=submenu.style.display!=="none";submenu.style.display=opened?"none":"flex";toggle.querySelector(".bv-creator-chevron").textContent=opened?"⌄":"⌃"});
-group.appendChild(toggle);group.appendChild(submenu);nav.insertBefore(group,nav.firstChild);
+group.appendChild(toggle);group.appendChild(submenu);var interpreter=nav.querySelector('button[data-go="interpreter"]');if(interpreter&&interpreter.nextSibling)nav.insertBefore(group,interpreter.nextSibling);else nav.appendChild(group);
 tools.forEach(function(t){
 var b=document.createElement("button");b.type="button";b.innerHTML="<span>"+t.icon+"</span><span>"+t.title+"</span>";
 b.style.cssText="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--ink-2)";
