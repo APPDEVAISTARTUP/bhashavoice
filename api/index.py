@@ -598,7 +598,7 @@ def _push_to(url, refs, content_type=None):
     total = sum(STORE.size(r) for r in refs)
     if total > MAX_UPLOAD:
         raise ValueError("Files can be at most 300 MB.")
-    headers = {"Content-Length": str(total)}
+    headers = {"Content-Length": str(total), "x-ms-blob-type": "BlockBlob"}
     if content_type:
         headers["Content-Type"] = content_type
 
