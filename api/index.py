@@ -5,6 +5,7 @@
 import base64
 from datetime import datetime
 import time
+import tempfile
 import contextvars
 import inspect
 import json
@@ -594,21 +595,37 @@ def api_audiobook_extract(body):
 
 
 def _push_to(url, refs, content_type=None):
-    """Stream the stored chunks, in order, as one PUT to a presigned upload URL."""
-    total = sum(STORE.size(r) for r in refs)
-    if total > MAX_UPLOAD:
-        raise ValueError("Files can be at most 300 MB.")
-    headers = {"Content-Length": str(total)}
-    if content_type:
-        headers["Content-Type"] = content_type
+    """Upload stored chunks to Sarvam's signed URL without relying on HEAD metadata.
 
-    def body():
+    Vercel Blob HEAD responses may omit Content-Length. Spool the chunks to a
+    temporary file so we know the exact byte count before the Azure Blob PUT.
+    SpooledTemporaryFile keeps small videos in memory and rolls larger ones to
+    disk, avoiding a full 300 MB in-memory allocation.
+    """
+    with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b") as media:
+        total = 0
         for ref in refs:
-            yield from STORE.iter(ref)
+            for chunk in STORE.iter(ref):
+                total += len(chunk)
+                if total > MAX_UPLOAD:
+                    raise ValueError("Files can be at most 300 MB.")
+                media.write(chunk)
+        if total == 0:
+            raise ValueError("The uploaded video is empty. Please upload it again.")
+        media.seek(0)
 
-    r = httpx.put(url, content=body(), headers=headers, timeout=httpx.Timeout(280, connect=30))
-    if r.status_code >= 300:
-        raise RuntimeError(f"Upload to Sarvam failed ({r.status_code}).")
+        headers = {"Content-Length": str(total), "x-ms-blob-type": "BlockBlob"}
+        if content_type:
+            headers["Content-Type"] = content_type
+
+        response = httpx.put(
+            url, content=media, headers=headers,
+            timeout=httpx.Timeout(280, connect=30),
+        )
+        if response.status_code >= 300:
+            detail = response.text[:500]
+            raise RuntimeError(f"Upload to Sarvam failed ({response.status_code}): {detail}")
+        print(f"Sarvam media upload complete: {total} bytes (HTTP {response.status_code}).")
 
 
 def _safe_name(name, fallback, exts):
