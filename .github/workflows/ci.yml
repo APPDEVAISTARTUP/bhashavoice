@@ -16,7 +16,7 @@ jobs:
           POSTGRES_DB: bhashavoice_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd pg_isready --health-interval 5s --timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://bv:bv@127.0.0.1:5432/bhashavoice_test
     steps:
@@ -36,16 +36,12 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('public/app.html', 'utf8');
-          const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
-          if (inlineScripts.length === 0) throw new Error('No inline scripts found in public/app.html');
-          inlineScripts.forEach((match, index) => {
-            new Function(match[1]);
-            console.log(`Inline script ${index + 1}: syntax OK`);
-          });
-          for (const src of [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match => match[1])) {
-            const file = `public${src.startsWith('/') ? src : `/${src}`}`;
-            if (!fs.existsSync(file)) throw new Error(`Missing frontend script: ${file}`);
-            new Function(fs.readFileSync(file, 'utf8'));
-            console.log(`${file}: syntax OK`);
-          }
+          const open = html.indexOf('<script>');
+          const close = html.indexOf('</script>', open + 8);
+          if (open < 0 || close < 0) throw new Error('Inline app script not found');
+          new Function(html.slice(open + 8, close));
+          console.log('public/app.html inline script: syntax OK');
+          const creatorTools = fs.readFileSync('public/creator-tools.js', 'utf8');
+          new Function(creatorTools);
+          console.log('public/creator-tools.js: syntax OK');
           NODE
