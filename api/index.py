@@ -755,12 +755,11 @@ def api_dubjob(body):
     name = _safe_name(body.get("filename"), "video", ["mp4"])
     seconds = _client_seconds(body, refs)
     hold = price("video_dub_second", seconds * len(targets))
+    # Video dubbing must preserve the source speakers automatically. Never fall
+    # back to a generic selectable TTS voice for this workflow.
     kwargs = dict(source_language_code=source, target_language_codes=targets,
                   export_options=["video", "audio", "srt"], job_name=name[:-4],
-                  voice_cloning=bool(body.get("voice_cloning")))
-    if not kwargs["voice_cloning"]:  # Sarvam then needs one of the standard (Bulbul v3) voices
-        voice = body.get("voice_id") or "shubh"
-        kwargs["voice_id"] = voice if VOICE_MODEL.get(voice) == "bulbul:v3" else "shubh"
+                  voice_cloning=True)
     if int(body.get("num_speakers") or 0) > 0:
         kwargs["num_speakers"] = int(body["num_speakers"])
     try:
