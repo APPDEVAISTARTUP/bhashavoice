@@ -652,13 +652,18 @@ MAX_SECONDS = 6 * 3600
 
 
 def _client_seconds(body, refs):
-    """Length the browser measured; if it couldn't, a conservative estimate from the file size."""
+    """Length the browser measured; if unavailable, estimate without relying on Blob HEAD headers.
+
+    Vercel Blob HEAD responses may omit Content-Length, so STORE.size() is not reliable
+    for uploaded media. Count bytes from the streamed objects instead.
+    """
     try:
         seconds = float(body.get("duration_sec") or 0)
     except (TypeError, ValueError):
         seconds = 0
     if seconds <= 0:
-        seconds = sum(STORE.size(r) for r in refs) / 16000  # ~128 kbps
+        total_bytes = sum(len(chunk) for ref in refs for chunk in STORE.iter(ref))
+        seconds = total_bytes / 16000  # conservative ~128 kbps estimate
     return max(1.0, min(seconds, MAX_SECONDS))
 
 
