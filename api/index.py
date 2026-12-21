@@ -858,7 +858,7 @@ def api_creator_insights(body):
             reasoning_effort="low",
         )
         raw = (result.choices[0].message.content or "").strip()
-        raw = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw, flags=re.I)
+        raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         try:
             data = json.loads(raw)
         except json.JSONDecodeError:
@@ -1154,7 +1154,7 @@ def api_cron(_):
 
 # ================================================================ routing
 CLIENT_IP = contextvars.ContextVar("ip", default="")
-AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
+AI_ROUTES = {"/api/creator-insights", "/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
