@@ -214,18 +214,24 @@ def _uid():
 def api_audiobook_translate(body):
     """Translate each audiobook text segment into the user's selected narration language."""
     text = (body.get("text") or "").strip()
+    source = (body.get("source_language_code") or "").strip()
     target = (body.get("target_language_code") or "").strip()
     if not text:
         raise ValueError("Text is empty.")
+    if source not in TTS_LANGS:
+        raise ValueError("Choose a supported book language.")
     if not target or target not in TTS_LANGS:
         raise ValueError("Choose a supported audiobook narration language.")
     if len(text) > 5000:
         raise ValueError("Translation segment is too long.")
-    detected = client.text.identify_language(input=text)
-    source = getattr(detected, "language_code", None) or "unknown"
-    translated = text if source == target else translate(text, source, target)
+    # Translation is charged only when the selected book and narration languages differ.
+    if source == target:
+        return {"translated_text": text, "source_language_code": source,
+                "target_language_code": target, "credits_used": 0}
+    with Bill(_uid(), "audiobook_translate_char", units=len(text)) as bill:
+        translated = translate(text, source, target)
     return {"translated_text": translated, "source_language_code": source,
-            "target_language_code": target}
+            "target_language_code": target, "credits_used": bill.charged}
 
 
 def api_tts(body):
