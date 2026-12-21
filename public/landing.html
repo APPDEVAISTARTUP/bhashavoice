@@ -178,7 +178,7 @@ footer a:hover{color:var(--brand)}
     <h1>Natural AI voices in <span>Indian languages</span></h1>
     <p class="hindi">भारत की भाषाओं में असली जैसी आवाज़</p>
     <p class="lead">Turn text into lifelike speech, clone your own voice, dub videos into other languages and transcribe audio, all in one studio.</p>
-    <div class="cta"><a class="btn btn-brand" href="/text-to-speech?signup=1" data-signup><span>Start free: <span id="trial-credits">250</span> credits</span></a><a class="btn btn-ghost" href="#pricing">See pricing</a></div>
+    <div class="cta"><a class="btn btn-brand" href="/text-to-speech?signup=1" data-signup><span>Start free: <span id="trial-credits">2,500</span> credits</span></a><a class="btn btn-ghost" href="#pricing">See pricing</a></div>
     <div class="trust">
       <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>No card needed</span>
       <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Pay by UPI from ₹10</span>
@@ -241,7 +241,7 @@ footer a:hover{color:var(--brand)}
       <ul><li>≈ 26 hours of speech</li><li>Best value per credit</li><li>Commercial use</li></ul>
       <a class="btn btn-line" href="/billing?signup=1" data-signup>Choose Pro</a></div>
   </div>
-  <p class="price-note">Credits are spent per use: 1 credit per character of speech, 5 per second of transcription, 250 per second per target language for video dubbing. Failed requests are refunded automatically.</p>
+  <p class="price-note">Credits are spent per use: <span data-rate="tts_char">—</span> credit per character of speech, <span data-rate="stt_second">—</span> per second of transcription, <span data-rate="video_dub_second">—</span> per second per target language for video dubbing. Failed requests are refunded automatically.</p>
 </div></section>
 
 <section id="pay" style="padding-top:0"><div class="wrap">
@@ -259,7 +259,7 @@ footer a:hover{color:var(--brand)}
   <div class="faq">
     <details><summary>How does the live interpreter work?</summary><p>Choose two languages, put the phone between you and tap Start. Speak one at a time: BhashaVoice hears which language was spoken, translates it and says it out loud in the other language. It costs credits per second of speech, like voice translation.</p></details>
     <details><summary>Which languages does BhashaVoice support?</summary><p>Voices in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia, including Hinglish. Transcription understands 22 Indian languages plus English.</p></details>
-    <details><summary>Is there a free trial?</summary><p>Yes. Every new account gets <span data-trial>250</span> free credits to try every tool. If a friend invites you, you get bonus credits too.</p></details>
+    <details><summary>Is there a free trial?</summary><p>Yes. Every new account gets <span data-trial>2,500</span> free credits to try every tool. If a friend invites you, you get bonus credits too.</p></details>
     <details><summary>How do I pay? Do I need a card?</summary><p>No card needed. Pay by UPI from any app. Add any amount from ₹10, or pick a monthly plan. Credits you add with pay as you go never expire.</p></details>
     <details><summary>Can I use the audio in YouTube videos or ads?</summary><p>Yes. Audio you create can be used commercially, in videos, ads, apps and more. When you clone a voice, it must be your own or you must have the owner's permission.</p></details>
     <details><summary>Is my data safe?</summary><p>Your audio is processed only to create what you asked for. Read our <a href="/legal.html#privacy">Privacy Policy</a> for the details, and delete your account any time.</p></details>
@@ -293,6 +293,7 @@ footer a:hover{color:var(--brand)}
     const trial=d.plans&&d.plans.free&&d.plans.free.signup_credits;
     if(trial){document.getElementById("trial-credits").textContent=n(trial);document.querySelectorAll("[data-trial]").forEach(e=>e.textContent=n(trial))}
     if(d.payg) document.querySelectorAll("[data-payg-rate]").forEach(e=>e.textContent=n(d.payg.credits_per_rupee));
+    Object.entries(d.prices||{}).forEach(([k,p])=>document.querySelectorAll('[data-rate="'+k+'"]').forEach(e=>e.textContent=n(p.credits)));
     Object.entries(d.plans||{}).forEach(([k,p])=>{
       document.querySelectorAll(`[data-plan-price="${k}"]`).forEach(e=>e.textContent=n(p.price_inr));
       document.querySelectorAll(`[data-plan-credits="${k}"]`).forEach(e=>e.textContent=n(p.monthly_credits));
