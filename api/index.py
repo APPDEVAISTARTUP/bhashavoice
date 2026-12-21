@@ -652,13 +652,18 @@ MAX_SECONDS = 6 * 3600
 
 
 def _client_seconds(body, refs):
-    """Length the browser measured; if it couldn't, a conservative estimate from the file size."""
+    """Length the browser measured; if unavailable, estimate without relying on Blob HEAD headers.
+
+    Vercel Blob HEAD responses may omit Content-Length, so STORE.size() is not reliable
+    for uploaded media. Count bytes from the streamed objects instead.
+    """
     try:
         seconds = float(body.get("duration_sec") or 0)
     except (TypeError, ValueError):
         seconds = 0
     if seconds <= 0:
-        seconds = sum(STORE.size(r) for r in refs) / 16000  # ~128 kbps
+        total_bytes = sum(len(chunk) for ref in refs for chunk in STORE.iter(ref))
+        seconds = total_bytes / 16000  # conservative ~128 kbps estimate
     return max(1.0, min(seconds, MAX_SECONDS))
 
 
@@ -830,6 +835,43 @@ def api_dubjob_status(query):
     return {"status": live.get("status"), "progress": live.get("progress") or 0,
             "step": live.get("current_step_label"), "error": live.get("error_message"), "exports": exports}
 
+
+
+def api_creator_insights(body):
+    """Turn a completed podcast transcript into a structured creator content pack."""
+    transcript = (body.get("transcript") or "").strip()
+    if not transcript:
+        raise ValueError("A transcript is required.")
+    if len(transcript) > 20000:
+        raise ValueError("Keep the transcript under 20,000 characters for this analysis.")
+    language = (body.get("language") or "the language of the transcript").strip()[:80]
+    prompt = (
+        "Analyze this podcast transcript and return ONLY valid JSON with keys: "
+        "title (string), summary (string), key_moments (array of objects with start_seconds (number), "
+        "end_seconds (number), title (string), reason (string)), captions (array of 5 concise social captions), "
+        "show_notes (string), and hashtags (array of strings). "
+        "Use only moments whose timestamps can be reasonably inferred from the supplied word timestamps. "
+        "If exact timestamps are unavailable, use conservative estimates and explain that they are estimates. "
+        "Do not invent facts or quotes. Keep captions suitable for Instagram/YouTube. "
+        f"Write the output in {language}.\n\nTRANSCRIPT:\n{transcript}"
+    )
+    with Bill(_uid(), "creator_analysis") as bill:
+        result = client.chat.completions(
+            model=CHAT_MODEL,
+            messages=[{"role": "system", "content": "You are a precise podcast editor and content strategist. Return valid JSON only."},
+                      {"role": "user", "content": prompt}],
+            reasoning_effort="low",
+        )
+        raw = (result.choices[0].message.content or "").strip()
+        raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            raise RuntimeError("The content analysis returned an invalid response. Please try again.")
+    if not isinstance(data, dict):
+        raise RuntimeError("The content analysis returned an unexpected response.")
+    data["credits_used"] = bill.charged
+    return data
 
 def api_jobs(query):
     user = _user()
@@ -1117,7 +1159,7 @@ def api_cron(_):
 
 # ================================================================ routing
 CLIENT_IP = contextvars.ContextVar("ip", default="")
-AI_ROUTES = {"/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
+AI_ROUTES = {"/api/creator-insights", "/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
 PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
@@ -1125,7 +1167,7 @@ ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_t
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
-          "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
+          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,

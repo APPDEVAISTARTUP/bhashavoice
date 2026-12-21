@@ -2208,5 +2208,6 @@ function boot(){fetch("/api/meta").then(r=>r.json()).then(m=>{
   if(v&&v!=="home") go(v,{fromHistory:true}); else if(!v) history.replaceState(null,"","/");
 }).catch(()=>toast("Could not reach the BhashaVoice server.",true))}
 </script>
+<script src="/creator-tools.js"></script>
 </body>
 </html>
