@@ -576,7 +576,7 @@ pre.code .k{color:#ff9a5c}
     <svg width="58" height="34" viewBox="0 0 58 34" aria-hidden="true"><g stroke="url(#lg)" stroke-width="3" stroke-linecap="round"><path d="M3 14v6M9 9v16M15 3v28M21 8v18M27 12v10M33 6v22M39 11v12M45 14v6M51 16v2"/></g></svg>
     <h4>Build with<br>Indian Voices</h4>
     <ul>
-      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>22+ Indian languages</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>11 voice · 22 transcription</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Natural &amp; human-like</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Instant voice cloning</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Developer API · Coming soon</li>
@@ -616,7 +616,7 @@ pre.code .k{color:#ff9a5c}
       <div class="hero-copy">
         <span class="eyebrow"><b>NEW</b> Instant voice cloning is live</span>
         <h1>Natural AI Voices<br>for <span class="hl">Bharat</span> <svg width="40" height="28" viewBox="0 0 30 20" style="vertical-align:-2px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.06)" aria-label="Indian flag"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#ff9933"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".8"/><circle cx="15" cy="10" r=".6" fill="#000080"/></svg></h1>
-        <p>Generate, clone, dub and transcribe audio in 22+ Indian languages with studio-quality, human-like AI voices.</p>
+        <p>Create AI voices in 11 Indian languages and transcribe in 22+ Indian languages with studio-quality, human-like results.</p>
         <div class="hero-cta">
           <button class="btn btn-brand" id="hero-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Start Generating</button>
           <button class="btn btn-ghost" id="hero-demo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Hear a Demo</button>
@@ -820,7 +820,7 @@ pre.code .k{color:#ff9a5c}
       <aside class="card pop">
         <div class="pop-head"><h3>Popular Indian Voices</h3><button class="link" data-go="library">View All <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
         <div id="pop-list"></div>
-        <div class="stat-strip"><div><b id="st-voices">–</b><span>Voices</span></div><div><b>22+</b><span>Languages</span></div><div><b>5</b><span>AI tools</span></div></div>
+        <div class="stat-strip"><div><b id="st-voices">–</b><span>Voices</span></div><div><b>11</b><span>Voice languages</span></div><div><b>22+</b><span>Transcription languages</span></div><div><b>5</b><span>AI tools</span></div></div>
       </aside>
     </div>
 
@@ -1859,7 +1859,7 @@ async function renderInvite(){
   const card=$("#invite-card"), url=location.origin+"/?ref="+r.code; card.hidden=false;
   $("#invite-how").innerHTML=`Share your link. Friends who sign up with it get <b>${fmtN(r.bonus)} bonus credits</b>, and you get <b>${fmtN(r.reward)} credits</b> when they make their first payment.`;
   $("#invite-url").value=url;
-  const msg=`BhashaVoice pe 22+ Indian languages mein natural AI awaaz banao, apni awaaz clone karo aur videos dub karo. Mere link se judo aur ${fmtN(r.bonus)} extra free credits pao: ${url}`;
+  const msg=`BhashaVoice pe 11 Indian languages mein natural AI awaaz banao, apni awaaz clone karo aur videos dub karo. Mere link se judo aur ${fmtN(r.bonus)} extra free credits pao: ${url}`;
   $("#invite-wa").href="https://wa.me/?text="+encodeURIComponent(msg);
   $("#invite-copy").onclick=()=>{navigator.clipboard.writeText(url).then(()=>toast("Invite link copied"),()=>{$("#invite-url").select();toast("Press Ctrl+C to copy")})};
   const sh=$("#invite-share"); sh.hidden=!navigator.share;
