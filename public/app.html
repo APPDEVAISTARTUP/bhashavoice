@@ -693,7 +693,7 @@ pre.code .k{color:#ff9a5c}
 
         <!-- DUB -->
         <div class="panel" id="panel-dub">
-          <div class="seg-ctl" data-seg="dub"><button class="active" data-mode="quick">Voice clip <small>≤30 s</small></button><button data-mode="video" disabled aria-disabled="true" title="Coming soon">Video dubbing <small>Coming soon</small></button></div>
+          <div class="seg-ctl" data-seg="dub"><button class="active" data-mode="quick">Voice clip <small>≤30 s</small></button><button data-mode="video" >Video dubbing <small>MP4</small></button></div>
           <div data-mode-of="dub" data-mode="quick">
           <div class="drop" id="dub-drop"></div>
           <div class="grid3 field">
@@ -719,11 +719,7 @@ pre.code .k{color:#ff9a5c}
           <div data-mode-of="dub" data-mode="video" hidden>
             <div class="card" style="padding:28px;text-align:center;margin-top:12px">
               <div style="font-size:30px;margin-bottom:8px">🎬</div>
-              <h3 style="margin:0 0 6px">Video dubbing — Coming Soon</h3>
-              <p style="margin:0;color:var(--muted)">Video dubbing is temporarily unavailable while we make improvements. Please check back soon.</p>
-            </div>
-            <div hidden>
-            <div class="drop file-drop" id="vdub-drop"><span class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+              <h3 style="margin:0 0 6px">Dub your video</h3><p style="margin:0;color:var(--muted)">Translate your video while preserving original speaker voices automatically.</p></div><div class="drop file-drop" id="vdub-drop"><span class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
               <div class="drop-body"><b>Upload a video to dub</b><span id="vdub-label">MP4 up to 300 MB · drag and drop works too</span></div>
               <label class="btn btn-ghost file-lbl">Choose video<input type="file" id="vdub-file" accept="video/mp4,video/*"></label></div>
             <div class="grid2 field"><div><label class="lbl" for="vdub-src">Original language</label><div class="select-wrap"><select class="ctl" id="vdub-src"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div></div>
@@ -731,15 +727,13 @@ pre.code .k{color:#ff9a5c}
             </div>
             <div class="field"><label class="lbl">Dub into <span style="color:var(--faint);font-weight:500">(up to 5 languages)</span></label><div class="lang-pick" id="vdub-tgts"></div></div>
             <div class="foot-row">
-              <label class="check"><input type="checkbox" id="vdub-clone" checked> Keep the original speakers' voices</label>
-              <div class="select-wrap" id="vdub-voice-wrap" hidden style="width:200px"><select class="ctl" id="vdub-voice" title="Voice for the dub"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></div>
+              <span class="note" style="color:var(--muted)">Original speaker voices are preserved automatically.</span>
               <span class="note" id="vdub-cost"></span>
               <button class="btn btn-brand" id="vdub-go" style="height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>Dub video</button>
             </div>
             <div class="progress" id="vdub-prog" hidden><div class="row"><span class="ptitle"></span><span class="pnum"></span></div><div class="bar"><i></i></div></div>
             <div class="dub-results" id="vdub-out"></div>
             <div class="jobs" id="vdub-jobs"></div>
-</div>
           </div>
         </div>
 
@@ -1573,8 +1567,6 @@ const langName=c=>LANG[c==="or-IN"?"od-IN":c]?.name||FOREIGN[c]||c;
 function initVideoDub(){
   let file=null, poll=null, active=null; const picked=new Set(["hi-IN","en-IN"]);
   let seconds=0;
-  const vsel=$("#vdub-voice"); META.voices.filter(v=>v.model==="bulbul:v3").forEach(v=>vsel.add(new Option(v.name,v.id))); vsel.value="shubh";
-  $("#vdub-clone").onchange=()=>{$("#vdub-voice-wrap").hidden=$("#vdub-clone").checked};
   const showCost=()=>{$("#vdub-cost").textContent=USER&&seconds?`≈ ${fmtN(cost("video_dub_second",seconds*Math.max(1,picked.size)))} credits`:""};
   fileDrop($("#vdub-drop"),$("#vdub-file"),$("#vdub-label"),async f=>{file=f;seconds=await mediaSeconds(f);showCost();if(seconds)$("#vdub-label").textContent+=` · ${fmt(seconds)}`});
   const src=$("#vdub-src"); src.add(new Option("Auto-detect","auto"));
@@ -1617,7 +1609,7 @@ function initVideoDub(){
     clearTimeout(poll); active=null; out.innerHTML="";
     const up=await uploadFile(file,f=>setProgress(prog,`Uploading ${file.name}`,f));
     setProgress(prog,"Sending to Sarvam…",null,"");
-    const r=await api("/api/dubjob",{...up,filename:file.name,duration_sec:seconds,source_language_code:src.value,target_language_codes:[...picked],voice_cloning:$("#vdub-clone").checked,voice_id:vsel.value,num_speakers:+$("#vdub-spk").value});
+    const r=await api("/api/dubjob",{...up,filename:file.name,duration_sec:seconds,source_language_code:src.value,target_language_codes:[...picked],voice_cloning:true,num_speakers:+$("#vdub-spk").value});
     const job={id:r.job_id,name:file.name,at:Date.now(),detail:r.targets.map(langName).join(", ")};
     Jobs.add("dub",job); open(job);
   });
