@@ -12,7 +12,7 @@ from datetime import timedelta
 from . import db
 
 # Free accounts get a one-time trial grant at sign-up and no monthly refill.
-SIGNUP_CREDITS = int(os.environ.get("FREE_SIGNUP_CREDITS") or 250)
+SIGNUP_CREDITS = int(os.environ.get("FREE_SIGNUP_CREDITS") or 2500)
 
 # Monthly credit allowance per paid plan (bought by UPI, see payments.py).
 PLANS = {
@@ -44,7 +44,7 @@ PAYG = {"credits_per_rupee": int(os.environ.get("CREDITS_PER_RUPEE") or 150), "m
 #   Speech to text   Rs 0.49-0.59 / minute  -> 5 credits per second     (Rs 0.0023 / credit)
 #   Voice translate  STT + translation (Rs 2.00 / 1,000 chars, ~13 chars/s) -> 15 credits per second
 #   Agent reply      sarvam-105b Rs 10 in / Rs 25 out per 1M tokens + language id -> 20 credits
-#   Video dubbing    Rs 40 / minute per language -> 250 credits per second (Rs 0.00315 / credit)
+#   Video dubbing    Rs 40 / minute per language -> 200 credits per second (Rs 0.00393 / credit)
 PRICES = {
     "tts_char":           {"credits": 1,   "unit": "character",          "label": "Text to Speech"},
     "clone_char":         {"credits": 2,   "unit": "character",          "label": "Cloned voice speech"},
@@ -53,7 +53,8 @@ PRICES = {
     "dub_clip_second":    {"credits": 15,  "unit": "second of audio",    "label": "Voice translate (plus speech characters)"},
     "interpret_second":   {"credits": 15,  "unit": "second of speech",   "label": "Live interpreter (plus speech characters)"},
     "agent_turn":         {"credits": 20,  "unit": "reply",              "label": "Voice Agent reply (plus speech)"},
-    "video_dub_second":   {"credits": 250, "unit": "second per language", "label": "Video dubbing"},
+    "video_dub_second":   {"credits": 200, "unit": "second per language", "label": "Video dubbing"},
+    "audiobook_translate_char": {"credits": 1, "unit": "input character", "label": "Audiobook translation"},
 }
 
 
