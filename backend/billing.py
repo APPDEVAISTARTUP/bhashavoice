@@ -53,6 +53,7 @@ PRICES = {
     "dub_clip_second":    {"credits": 15,  "unit": "second of audio",    "label": "Voice translate (plus speech characters)"},
     "interpret_second":   {"credits": 15,  "unit": "second of speech",   "label": "Live interpreter (plus speech characters)"},
     "agent_turn":         {"credits": 20,  "unit": "reply",              "label": "Voice Agent reply (plus speech)"},
+    "creator_analysis":   {"credits": 50,  "unit": "analysis",           "label": "Podcast content analysis"},
     "video_dub_second":   {"credits": 200, "unit": "second per language", "label": "Video dubbing"},
     "audiobook_translate_char": {"credits": 1, "unit": "input character", "label": "Audiobook translation"},
 }
