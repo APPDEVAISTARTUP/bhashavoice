@@ -230,6 +230,8 @@ def api_audiobook_translate(body):
                 "target_language_code": target, "credits_used": 0}
     with Bill(_uid(), "audiobook_translate_char", units=len(text)) as bill:
         translated = translate(text, source, target)
+        if not translated or not translated.strip():
+            raise RuntimeError("Translation returned empty text.")
     return {"translated_text": translated, "source_language_code": source,
             "target_language_code": target, "credits_used": bill.charged}
 
