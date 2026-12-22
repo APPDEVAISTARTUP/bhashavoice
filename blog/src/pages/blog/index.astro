@@ -2,6 +2,47 @@
 import Base from '../../layouts/Base.astro';
 import {getCollection} from 'astro:content';
 const posts=(await getCollection('posts')).sort((a,b)=>b.data.pubDate-a.data.pubDate);
-const tags=[...new Set(posts.flatMap(p=>p.data.tags))];
+const tags=[...new Set(posts.flatMap(p=>p.data.tags))].sort((a,b)=>a.localeCompare(b));
+const cover=(p)=>p.data.coverImage || '/images/bhasha-bridge-cover.svg';
 ---
-<Base title="The Journal | BhashaVoice" description="Practical guides to AI voice, dubbing, transcription and multilingual communication." path="/blog/"><div class="wrap pagehead"><span class="eyebrow">THE JOURNAL / FIELD NOTES</span><h1>Ideas that <em>move voices.</em></h1><p class="muted">Clear, useful guides for making more with voice technology.</p></div><section class="wrap section"><div class="filter-row"><button class="filter active" data-tag="All">All stories</button>{tags.map(t=><button class="filter" data-tag={t}>{t}</button>)}</div><div class="grid" id="posts">{posts.map((p,i)=><a class="card" data-tags={p.data.tags.join('|')} href={'/blog/'+p.slug+'/'}><span class="card-index">FIELD NOTE / 0{i+1}</span><span class="date">{p.data.pubDate.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</span><h3>{p.data.title}</h3><p>{p.data.description}</p><div class="tag-row">{p.data.tags.map(t=><span class="tag">#{t}</span>)}</div><span class="card-arrow">Read article ↗</span></a>)}</div></section><script>const bs=document.querySelectorAll('[data-tag]'),cs=document.querySelectorAll('#posts .card');bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('active',x===b));cs.forEach(c=>c.hidden=b.dataset.tag!=='All'&&!c.dataset.tags.split('|').includes(b.dataset.tag))})</script></Base>
+<Base title="Explore the BhashaVoice Journal | AI Voice Guides & Creator Tips" description="Browse practical guides by topic: podcasting, subtitles, transcription, dubbing, voice cloning and more." path="/blog/">
+  <div class="wrap pagehead journal-list-head">
+    <span class="eyebrow">THE JOURNAL / FIELD NOTES</span>
+    <h1>Ideas that <em>move voices.</em></h1>
+    <p class="muted">Clear, useful guides for making more with voice technology. Explore every story by topic.</p>
+  </div>
+  <section class="wrap section journal-list-section">
+    <div class="journal-filter-heading"><div><span class="eyebrow">FIND YOUR NEXT READ</span><h2>Browse by topic</h2></div><span class="journal-post-count">{posts.length} articles</span></div>
+    <div class="filter-row" aria-label="Filter articles by topic">
+      <button class="filter active" data-tag="All" aria-pressed="true">All stories <span>{posts.length}</span></button>
+      {tags.map(t=><button class="filter" data-tag={t} aria-pressed="false">{t} <span>{posts.filter(p=>p.data.tags.includes(t)).length}</span></button>)}
+    </div>
+    <div class="journal-results-line"><span id="result-label">Showing all {posts.length} articles</span><span>Curated by BhashaVoice</span></div>
+    <div class="journal-post-grid" id="posts">
+      {posts.map((p,i)=><a class="journal-post-card" data-tags={p.data.tags.join('|')} href={'/blog/'+p.slug+'/'} aria-label={'Read '+p.data.title}>
+        <div class="journal-post-cover"><img src={cover(p)} alt={p.data.title+' — BhashaVoice Journal cover'} loading={i<3?'eager':'lazy'} /><span class="journal-cover-number">FIELD NOTE / {String(i+1).padStart(2,'0')}</span></div>
+        <div class="journal-post-body">
+          <div class="journal-post-tags">{p.data.tags.slice(0,2).map(t=><span>{t}</span>)}</div>
+          <h2>{p.data.title}</h2>
+          <p>{p.data.description}</p>
+          <div class="journal-post-foot"><span>{p.data.pubDate.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span><b>Read article ↗</b></div>
+        </div>
+      </a>)}
+    </div>
+    <p class="journal-empty" id="empty-state" hidden>No articles found for this topic yet. Try another category.</p>
+  </section>
+  <script>
+    const buttons=[...document.querySelectorAll('[data-tag]')];
+    const cards=[...document.querySelectorAll('#posts .journal-post-card')];
+    const label=document.querySelector('#result-label');
+    const empty=document.querySelector('#empty-state');
+    buttons.forEach(button=>button.addEventListener('click',()=>{
+      const tag=button.dataset.tag;
+      buttons.forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
+      let shown=0;
+      cards.forEach(card=>{const match=tag==='All'||card.dataset.tags.split('|').includes(tag);card.hidden=!match;if(match)shown++;});
+      label.textContent=tag==='All'?'Showing all '+shown+' articles':'Showing '+shown+' '+tag+' '+(shown===1?'article':'articles');
+      empty.hidden=shown!==0;
+    }));
+  </script>
+</Base>
