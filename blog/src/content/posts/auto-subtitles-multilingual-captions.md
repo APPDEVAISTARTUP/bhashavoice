@@ -1,6 +1,7 @@
 ---
 title: "Auto Subtitles: Turn Audio and Video into Captions Faster"
 description: "Discover how BhashaVoice Auto Subtitles helps creators turn spoken content into readable text and make videos easier to follow."
+coverImage: "/images/auto-subtitles-cover.svg"
 pubDate: 2026-12-22
 tags: ["Auto Subtitles", "Transcription", "Captions", "Creator Tools"]
 ---
