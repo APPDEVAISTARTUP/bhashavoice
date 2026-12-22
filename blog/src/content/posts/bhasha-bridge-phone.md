@@ -1,6 +1,7 @@
 ---
 title: "How Can Two People Speaking Different Languages Talk on a Phone Call?"
 description: "Understand how live interpretation can support multilingual calls and what to check before relying on an AI-assisted conversation."
+coverImage: "/images/bhasha-bridge-cover.svg"
 pubDate: 2026-12-22
 tags: ["Bhasha Bridge","Live Interpreter","Communication"]
 ---
