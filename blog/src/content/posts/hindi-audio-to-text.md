@@ -1,6 +1,7 @@
 ---
 title: "How to Convert Hindi Audio into Text"
 description: "Turn Hindi recordings into editable transcripts with a clear speech transcription workflow and a practical review checklist."
+coverImage: "/images/transcription-cover.svg"
 pubDate: 2026-12-22
 tags: ["Transcription","Hindi","Productivity"]
 ---
