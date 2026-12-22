@@ -1,4 +1,34 @@
 ---
-import Base from '../../layouts/Base.astro';import {getCollection,render} from 'astro:content';import {SIGNUP,OG} from '../../config';export async function getStaticPaths(){return (await getCollection('posts')).map(post=>({params:{slug:post.slug},props:{post}}))}const {post}=Astro.props,{Content,headings}=await render(post);const mins=Math.max(1,Math.ceil(post.body.split(/\s+/).length/220));const faq=post.data.faq??[];
+import Base from '../../layouts/Base.astro';
+import { getCollection, getEntry, render } from 'astro:content';
+import { SIGNUP, OG } from '../../config';
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map((post) => ({ params: { slug: post.slug } }));
+}
+const slug = Astro.params.slug;
+const post = slug ? await getEntry('posts', slug) : undefined;
+if (!post) throw new Error(`Blog post not found: ${slug ?? 'unknown'}`);
+const { Content, headings } = await render(post);
+const mins = Math.max(1, Math.ceil(post.body.split(/\s+/).length / 220));
+const faq = post.data.faq ?? [];
+const updated = post.data.updatedDate ?? post.data.pubDate;
 ---
-<Base title={post.data.title+' | BhashaVoice'} description={post.data.description} path={'/blog/'+post.slug+'/'} type="article"><div class="wrap pagehead"><a class="tag" href="/blog/">← सभी guides</a><h1>{post.data.title}</h1><p class="muted">{post.data.description}</p><p class="date">{post.data.pubDate.toLocaleDateString('hi-IN')} · {mins} min read · Updated { (post.data.updatedDate??post.data.pubDate).toLocaleDateString('hi-IN')}</p></div><div class="wrap layout"><article class="content"><Content/><div class="cta"><div><h2>अब खुद try करें</h2><p>BhashaVoice पर शुरुआत करें।</p></div><a class="btn" href={SIGNUP}>Free try ↗</a></div>{faq.length>0&&<section class="faq"><h2>FAQs</h2>{faq.map(f=><details><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>}</article><aside class="toc"><b>इस लेख में</b>{headings.filter(h=>h.depth>1).map(h=><a href={'#'+h.slug}>{h.text}</a>)}</aside></div><script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:post.data.title,description:post.data.description,datePublished:post.data.pubDate.toISOString(),dateModified:(post.data.updatedDate??post.data.pubDate).toISOString(),image:OG,author:{'@type':'Organization',name:'BhashaVoice'}})}/>{faq.length>0&&<script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:faq.map(f=>({'@type':'Question',name:f.q,acceptedAnswer:{'@type':'Answer',text:f.a}}))})}/>}</Base>
+<Base title={post.data.title + ' | BhashaVoice'} description={post.data.description} path={'/blog/' + post.slug + '/'} type="article">
+  <div class="wrap pagehead">
+    <a class="tag" href="/blog/">← सभी guides</a>
+    <h1>{post.data.title}</h1>
+    <p class="muted">{post.data.description}</p>
+    <p class="date">{post.data.pubDate.toLocaleDateString('hi-IN')} · {mins} min read · Updated {updated.toLocaleDateString('hi-IN')}</p>
+  </div>
+  <div class="wrap layout">
+    <article class="content">
+      <Content />
+      <div class="cta"><div><h2>अब खुद try करें</h2><p>BhashaVoice पर शुरुआत करें।</p></div><a class="btn" href={SIGNUP}>Free try ↗</a></div>
+      {faq.length > 0 && <section class="faq"><h2>FAQs</h2>{faq.map((item) => <details><summary>{item.q}</summary><p>{item.a}</p></details>)}</section>}
+    </article>
+    <aside class="toc"><b>इस लेख में</b>{headings.filter((h) => h.depth > 1).map((h) => <a href={'#' + h.slug}>{h.text}</a>)}</aside>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:post.data.title,description:post.data.description,datePublished:post.data.pubDate.toISOString(),dateModified:updated.toISOString(),image:OG,author:{'@type':'Organization',name:'BhashaVoice'},mainEntityOfPage:'https://blog.bhasavoice.online/blog/'+post.slug+'/'})} />
+  {faq.length > 0 && <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:faq.map((item) => ({'@type':'Question',name:item.q,acceptedAnswer:{'@type':'Answer',text:item.a}}))})} />}
+</Base>
