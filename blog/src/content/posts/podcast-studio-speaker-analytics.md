@@ -1,6 +1,7 @@
 ---
 title: "Podcast Studio: Understand Every Voice in Your Episode"
 description: "Meet BhashaVoice Podcast Studio: analyse speakers, understand who spoke and for how long, and review the shape of your conversation."
+coverImage: "/images/podcast-studio-cover.svg"
 pubDate: 2026-12-22
 tags: ["Podcast Studio", "Podcasting", "Speaker Analytics", "Creator Tools"]
 ---
