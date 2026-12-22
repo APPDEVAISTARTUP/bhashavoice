@@ -1,1 +1,11 @@
-export const WINTER=true; export const GOOGLE_FORM_URL='https://forms.gle/REPLACE_WITH_CREATOR_APPLICATION_FORM'; export const SITE='https://blog.bhasavoice.online'; export const APP='https://www.bhasavoice.online/'; export const SIGNUP='https://www.bhasavoice.online/text-to-speech?signup=1'; export const OG='https://www.bhasavoice.online/og-image.jpg'; export const updates=[{date:'2026-12-21',title:'नए users को 2,500 free credits',description:'नए BhashaVoice users को शुरुआत के लिए 2,500 free credits मिलते हैं।'},{date:'2026-12-21',title:'Video dubbing की नई दर',description:'Video dubbing अब 200 credits प्रति second, प्रति target language की दर से charge होती है।'},{date:'2026-12-21',title:'Audiobook Maker में book language',description:'अब book language चुन सकते हैं। Book और narration language समान होने पर translation charge नहीं लगता।'}];
+export const WINTER=true;
+export const GOOGLE_FORM_URL='https://forms.gle/REPLACE_WITH_CREATOR_APPLICATION_FORM';
+export const SITE='https://blog.bhasavoice.online';
+export const APP='https://www.bhasavoice.online/';
+export const SIGNUP='https://www.bhasavoice.online/text-to-speech?signup=1';
+export const OG='https://www.bhasavoice.online/og-image.jpg';
+export const updates=[
+{date:'2026-12-21',title:'2,500 free credits for new users',description:'Every new BhashaVoice user gets 2,500 free credits to get started.'},
+{date:'2026-12-21',title:'Updated video dubbing rate',description:'Video dubbing is charged at 200 credits per second, per target language.'},
+{date:'2026-12-21',title:'Choose your book language in Audiobook Maker',description:'You can now select a book language. When the book and narration languages match, no translation charge applies.'}
+];
