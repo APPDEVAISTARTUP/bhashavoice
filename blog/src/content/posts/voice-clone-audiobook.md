@@ -1,6 +1,7 @@
 ---
 title: "How to Turn Your Own Voice into an Audiobook"
 description: "A responsible audiobook workflow covering voice samples, consent, book language selection and chapter-by-chapter review."
+coverImage: "/images/audiobook-cover.svg"
 pubDate: 2026-12-22
 tags: ["Audiobook","Voice Cloning","Creator"]
 ---
