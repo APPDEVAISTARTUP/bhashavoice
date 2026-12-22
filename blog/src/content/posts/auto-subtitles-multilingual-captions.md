@@ -5,6 +5,8 @@ pubDate: 2026-12-22
 tags: ["Auto Subtitles", "Transcription", "Captions", "Creator Tools"]
 ---
 
+![BhashaVoice Auto Subtitles multilingual captioning editorial visual](/images/auto-subtitles-editorial.svg)
+
 A video can have a great story, useful information and excellent visuals — but viewers may still miss important moments if they cannot turn the sound on or follow the spoken language. Subtitles help bridge that gap. They make content easier to follow in quiet environments, support accessibility and give viewers another way to understand what is being said.
 
 **Auto Subtitles by BhashaVoice** helps turn speech from audio and video into readable text, making the captioning workflow faster for creators, educators, teams and businesses.
@@ -18,6 +20,8 @@ Creating subtitles manually can be slow. You have to listen, pause, type, replay
 With BhashaVoice, transcription supports **22 languages**. This can be useful when you work with content in different Indian and international languages or need to prepare text from recordings for review and editing.
 
 Automatic transcription is a starting point, not a reason to skip proofreading. Names, technical terms, accents, background noise and overlapping voices can affect recognition. Review the generated text before publishing.
+
+![Illustration of automatic captions and multilingual transcription workflow](/images/auto-subtitles-editorial.svg)
 
 ## Why subtitles matter for creators
 
