@@ -1,5 +1,5 @@
 export const WINTER=true;
-export const GOOGLE_FORM_URL='https://forms.gle/REPLACE_WITH_CREATOR_APPLICATION_FORM';
+export const GOOGLE_FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLScgG7LVZJWz3_tfUhKf6CDeiqzxbAVlHBAsHfG6t_LksMXOMQ/viewform';
 export const SITE='https://blog.bhasavoice.online';
 export const APP='https://www.bhasavoice.online/';
 export const SIGNUP='https://www.bhasavoice.online/text-to-speech?signup=1';
