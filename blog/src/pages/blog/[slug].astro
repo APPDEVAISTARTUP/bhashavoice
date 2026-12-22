@@ -21,6 +21,7 @@ const updated = post.data.updatedDate ?? post.data.pubDate;
     <p class="muted">{post.data.description}</p>
     <p class="date">{post.data.pubDate.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · {mins} min read · Updated {updated.toLocaleDateString('en-IN')}</p>
   </div>
+  {post.data.coverImage && <div class="wrap article-cover"><img src={post.data.coverImage} alt={post.data.title + " — BhashaVoice Journal"} /></div>}
   <div class="wrap layout">
     <article class="content">
       <Content />
