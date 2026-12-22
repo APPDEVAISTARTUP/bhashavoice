@@ -1,39 +1,39 @@
 ---
-title: "अपनी आवाज़ clone करके audiobook कैसे बनाएं?"
-description: "Voice cloning, audiobook workflow, consent और book language selection को समझें."
+title: "How to Turn Your Own Voice into an Audiobook"
+description: "A responsible audiobook workflow covering voice samples, consent, book language selection and chapter-by-chapter review."
 pubDate: 2026-12-22
 tags: ["Audiobook","Voice Cloning","Creator"]
 ---
-अपनी लिखी कहानी या किताब को audio format में लाना चाहते हैं? Audiobook बनाने में narration, chapter structure, pronunciation और editing की अहम भूमिका होती है। कुछ voice platforms पर **voice cloning** जैसे विकल्प हो सकते हैं, जिनमें अनुमति प्राप्त voice sample से synthetic narration तैयार होती है। इस guide में अपनी ही आवाज़ या स्पष्ट अनुमति वाली आवाज़ के उपयोग पर ध्यान है।
+Want to turn a story or book you wrote into an audio experience? A great audiobook depends on more than narration. Chapter structure, pronunciation, pacing and editing all shape the listener's experience. Some voice platforms offer **voice cloning**, which can create synthetic narration from an authorised voice sample. This guide focuses on using your own voice or a voice you have clear permission to use.
 
-## 1. Manuscript तैयार करें
+## 1. Prepare your manuscript
 
-किताब को chapters और छोटे sections में बाँटें। Headings, dialogue और narration को साफ़ format में रखें। Names और technical words की consistent list बनाएं। इससे एक ही नाम के अलग-अलग pronunciation की संभावना घटती है।
+Organise the book into chapters and shorter sections. Keep headings, dialogue and narration clearly formatted. Create a consistent list of character names, places and technical terms. This helps reduce pronunciation changes from one chapter to another and makes the audio easier to review.
 
-## 2. Voice sample रिकॉर्ड करें
+## 2. Record a clean voice sample
 
-अगर आपके BhashaVoice account में voice cloning option उपलब्ध है, तो feature के निर्देशों के अनुसार साफ़ recording तैयार करें। शांत कमरे में microphone से समान दूरी रखें। Background noise और music sample में न आने दें। किसी दूसरे व्यक्ति का sample तभी उपयोग करें जब उनकी informed consent और usage permission स्पष्ट हो।
+If voice cloning is available in your BhashaVoice account, follow the instructions shown in the feature to prepare a recording. Record in a quiet room, keep a consistent distance from the microphone and avoid background music or noise. Use another person's sample only when you have their informed consent and clear permission for the intended use.
 
-## 3. Voice rights और safety
+## 3. Respect voice rights and safety
 
-Voice cloning का इस्तेमाल किसी को impersonate करने, धोखा देने या बिना अनुमति उनकी पहचान दर्शाने के लिए न करें। Collaborator या narrator की voice के लिए consent लें और उसका scope समझें। [Voice Policy](https://www.bhasavoice.online/legal.html#voice) पढ़ें।
+Never use voice cloning to impersonate someone, mislead an audience or imply that another person said something they did not say. Get consent from collaborators and narrators, and understand the scope of the permission you receive. Read the [BhashaVoice Voice Policy](https://www.bhasavoice.online/legal.html#voice) before using a cloned voice.
 
-## 4. Audiobook Maker में book language चुनें
+## 4. Select the book language in Audiobook Maker
 
-Audiobook Maker खोलें और book language select करें। फिर narration के लिए उपलब्ध voice और language options देखें। अगर book language और narration language एक ही हैं, तो translation की जरूरत नहीं पड़ती और translation charge नहीं लगता। दूसरी भाषा में narration चाहिए तो translation output को chapter-wise review करें।
+Open Audiobook Maker and choose the book language. Then review the available narration voices and language options. When the book language and narration language are the same, there is no translation step and no translation charge. If you want narration in a different language, review the translated output chapter by chapter.
 
-## 5. Chapter-wise audio जाँचें
+## 5. Review the audio one chapter at a time
 
-पहले एक chapter generate करके review करें। Voice tone consistent है या नहीं, pauses natural हैं या नहीं और dialogue समझ आ रहा है या नहीं—ये सब सुनें। Names, idioms और quoted text पर विशेष ध्यान दें। फिर बाकी chapters तैयार करें।
+Generate one chapter first and listen carefully. Check whether the voice remains consistent, pauses sound natural and dialogue is easy to follow. Pay special attention to character names, idioms and quoted passages. Once the style feels right, continue with the remaining chapters.
 
-## 6. Final audiobook assemble करें
+## 6. Assemble the final audiobook
 
-Chapters को सही क्रम में रखें। Intro, chapter titles और ending जोड़ें। Loudness और silence को संतुलित करें ताकि listener को हर chapter में volume बदलना न पड़े। Final export को अलग device पर सुनकर verify करें।
+Put the chapters in the correct order and add an introduction, chapter titles and an ending where needed. Keep loudness and silence consistent so listeners do not have to adjust their volume between chapters. Listen to the final export on another device before publishing.
 
-## लागत और translation
+## Costs and translation
 
-Book language और narration language समान होने पर translation step skip होता है। बाकी usage selected tools और workflow पर निर्भर करता है। Credits और plans के लिए [BhashaVoice pricing](https://www.bhasavoice.online/#pricing) देखें।
+When book and narration languages match, the translation step is skipped and no translation charge applies. Other usage depends on the selected tools and workflow. Visit [BhashaVoice pricing](https://www.bhasavoice.online/#pricing) for current plan and credit information.
 
-## निष्कर्ष
+## Final takeaway
 
-अच्छी audiobook की नींव साफ़ manuscript, अनुमति प्राप्त voice, सही language selection और careful editing है। [BhashaVoice पर शुरुआत करें](https://www.bhasavoice.online/text-to-speech?signup=1)।
+A strong audiobook starts with a clean manuscript, an authorised voice, the right language settings and careful editing. [Get started with BhashaVoice](https://www.bhasavoice.online/text-to-speech?signup=1) and bring your writing to life through audio.
