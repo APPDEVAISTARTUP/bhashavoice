@@ -5,6 +5,8 @@ pubDate: 2026-12-22
 tags: ["Podcast Studio", "Podcasting", "Speaker Analytics", "Creator Tools"]
 ---
 
+![BhashaVoice Podcast Studio speaker analytics editorial visual](/images/podcast-studio-editorial.svg)
+
 A good podcast is more than a recording. It is a conversation: different voices, ideas, interruptions, reactions and moments that give an episode its character. But once the recording is finished, understanding exactly how that conversation unfolded can take time.
 
 That is where **Podcast Studio by BhashaVoice** comes in. Its speaker analytics help you inspect a conversation speaker by speaker, so you can spend less time guessing what happened in the recording and more time shaping the final episode.
@@ -18,6 +20,8 @@ When an episode includes multiple people, it is useful to understand how the con
 This gives hosts and editors a practical overview before they begin polishing an episode. For example, a host can review whether a guest had enough room to explain an idea, or an editor can quickly identify a conversation that may need a closer listen.
 
 Speaker analytics are a guide to the recording, not a substitute for editorial judgement. Always listen to the relevant moments before making a final cut.
+
+![Illustration of speaker tracks and analytics in a podcast editing workflow](/images/podcast-studio-editorial.svg)
 
 ## Make editing decisions with more context
 
