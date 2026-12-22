@@ -1,0 +1,4 @@
+---
+import Base from '../layouts/Base.astro';import {updates} from '../config';
+---
+<Base title="Product Updates | BhashaVoice" description="BhashaVoice के नए features और product announcements." path="/updates/"><div class="wrap pagehead"><span class="tag">CHANGELOG</span><h1>BhashaVoice Updates</h1><p class="muted">नए बदलाव, तारीख के साथ।</p></div><section class="wrap section steps">{updates.map(u=><article class="step"><div><span class="date">{new Date(u.date+'T00:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}</span><h2>{u.title}</h2><p class="muted">{u.description}</p></div></article>)}</section></Base>
