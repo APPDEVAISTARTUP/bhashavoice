@@ -104,6 +104,17 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS auth_attempts_key_idx ON auth_attempts (key, created_at DESC);
+CREATE TABLE IF NOT EXISTS signup_verifications (
+    email           text PRIMARY KEY,
+    name            text NOT NULL,
+    pw_salt         bytea NOT NULL,
+    pw_hash         bytea NOT NULL,
+    code_hash       text NOT NULL,
+    ref_code        text,
+    expires_at      timestamptz NOT NULL,
+    attempts        integer NOT NULL DEFAULT 0,
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS sarvam_wallet (
     id         bigserial PRIMARY KEY,
     kind       text NOT NULL CHECK (kind IN ('balance', 'topup')),
