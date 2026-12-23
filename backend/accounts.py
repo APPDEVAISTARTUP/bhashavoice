@@ -225,9 +225,11 @@ def resend_signup_code(body, ip):
     if not row:
         raise AuthError("Your verification request expired. Please start signup again.")
     code = f"{secrets.randbelow(1_000_000):06d}"
+    # Deliver first; only rotate the stored code after Resend accepts the email.
+    # If delivery fails, the previous code remains usable instead of locking the user out.
+    _send_signup_code(email, row["name"], code)
     db.execute("UPDATE signup_verifications SET code_hash = %s, expires_at = now() + interval '10 minutes', attempts = 0 WHERE email = %s",
                (_verification_digest(email, code), email))
-    _send_signup_code(email, row["name"], code)
     return {"sent": True, "email": email}
 
 
