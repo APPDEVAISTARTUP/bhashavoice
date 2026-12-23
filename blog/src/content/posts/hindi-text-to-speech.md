@@ -1,7 +1,7 @@
 ---
 title: "Free Hindi Text to Speech: A Practical Step-by-Step Guide"
 description: "Turn written Hindi into natural-sounding audio with a simple Text to Speech workflow and a few quality checks."
-coverImage: "/images/text-to-speech-cover.svg"
+coverImage: "/images/text-to-speech.webp"
 pubDate: 2026-12-22
 tags: ["Text to Speech","Hindi","Beginner"]
 ---
