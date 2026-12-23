@@ -9,7 +9,7 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 - **Voice Agent**: spoken conversation powered by `sarvam-105b-conversations`, including a hands-free **Live call** mode with interruption
 - **Projects**: everything you generate is kept in the browser (IndexedDB) across reloads
 
-- **Accounts**: email + password sign-in with throttling; each user gets their own My Voices, projects and jobs
+- **Accounts**: email + password sign-in with throttling and mandatory 6-digit email verification for new email/password signups; Google sign-in relies on Google's verified-email claim. Each user gets their own My Voices, projects and jobs
 - **Credits**: every feature is metered against a per-user balance in Postgres, with plans, monthly refills, automatic refunds on failure, a usage history and an admin page
 
 ## Configuration
@@ -19,7 +19,9 @@ AI voice studio for Indian languages, built on [Sarvam AI](https://docs.sarvam.a
 | `SARVAM_API_KEY` | yes | Sarvam AI key |
 | `SESSION_SECRET` | for accounts | Turns on sign-in and credits. Any long random string. Without it the app runs in single-user mode with no limits. |
 | `DATABASE_URL` | with accounts | Postgres connection string (Neon on Vercel adds it automatically). Tables are created on first use. |
-| `ADMIN_EMAILS` | optional | Comma-separated emails that get the Admin page (grant credits, change plans, disable users) |
+| `ADMIN_EMAILS` | optional | Comma-separated emails that get the Admin page (grant credits, change plans, disable or permanently delete non-admin users) |
+| `RESEND_API_KEY` | for email signup | Resend API key used to send 6-digit email verification codes to new email/password signups |
+| `EMAIL_FROM` | for email signup | Verified sender, e.g. `BhashaVoice <verify@bhasavoice.online>`; verify the sending domain in Resend first |
 | `CRON_SECRET` | on Vercel | Lets Vercel Cron call `/api/cron` daily: deletes abandoned uploads and old sign-in records, settles jobs nobody reopened |
 | `SIGNUP_CODE` | optional | If set, new accounts need this invite code |
 | `GOOGLE_CLIENT_ID` | optional | OAuth Web client ID from Google Cloud. Shows "Continue with Google" on the sign-in page; add your site under Authorized JavaScript origins |
