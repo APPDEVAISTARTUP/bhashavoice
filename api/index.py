@@ -1059,6 +1059,11 @@ def api_admin_delete_user(body):
         raise ValueError("Bad user id.")
     if target == _uid():
         raise PermissionError("You can't delete your own admin account.")
+    target_row = db.one("SELECT is_admin FROM users WHERE id = %s", (target,))
+    if not target_row:
+        raise ValueError("User not found.")
+    if target_row["is_admin"]:
+        raise PermissionError("Admin accounts cannot be deleted from this panel.")
     rows = db.all_rows("SELECT id FROM voices WHERE user_id = %s", (target,))
     for row in rows:
         try:
