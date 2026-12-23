@@ -1195,7 +1195,7 @@ def api_cron(_):
 CLIENT_IP = contextvars.ContextVar("ip", default="")
 AI_ROUTES = {"/api/creator-insights", "/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
-PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
+PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/signupverify", "/api/signupresend", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
