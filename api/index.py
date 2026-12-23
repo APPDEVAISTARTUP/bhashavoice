@@ -1194,7 +1194,7 @@ PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/log
                  "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
-          "/api/signup": api_signup, "/api/signup/verify": api_signup_verify, "/api/signup/resend": api_signup_resend,
+          "/api/signup": api_signup, "/api/signupverify": api_signup_verify, "/api/signupresend": api_signup_resend,
           "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
           "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update,
