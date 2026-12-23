@@ -1,7 +1,7 @@
 ---
 title: "How to Dub a Hindi YouTube Video into Tamil"
 description: "A practical video dubbing workflow for reaching Tamil-speaking audiences, from language selection to final review."
-coverImage: "/images/video-dubbing-cover.svg"
+coverImage: "/images/video-dubbing.webp"
 pubDate: 2026-12-22
 tags: ["Dubbing","Tamil","Video"]
 ---
