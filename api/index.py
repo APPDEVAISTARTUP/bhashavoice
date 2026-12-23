@@ -904,8 +904,17 @@ def hmac_hex(email):
 
 
 def api_signup(body):
-    user = accounts.signup(body, CLIENT_IP.get())
+    return accounts.begin_signup(body, CLIENT_IP.get())
+
+
+def api_signup_verify(body):
+    user = accounts.verify_signup(body, CLIENT_IP.get())
+    user["credits"] = billing.refill_if_due(user["id"])
     return ({"user": accounts.public(user)}, accounts.session_cookie(user))
+
+
+def api_signup_resend(body):
+    return accounts.resend_signup_code(body, CLIENT_IP.get())
 
 
 def api_login(body):
@@ -1042,6 +1051,26 @@ def api_admin_users(query):
                       for u in accounts.admin_users(query.get("q", ""))]}
 
 
+def api_admin_delete_user(body):
+    _admin()
+    try:
+        target = uuid.UUID(body.get("user_id") or "")
+    except ValueError:
+        raise ValueError("Bad user id.")
+    if target == _uid():
+        raise PermissionError("You can't delete your own admin account.")
+    rows = db.all_rows("SELECT id FROM voices WHERE user_id = %s", (target,))
+    for row in rows:
+        try:
+            client.voice_cloning.delete_voice(row["id"])
+        except Exception as e:
+            print("admin delete user: voice", row["id"], repr(e)[:120])
+    deleted = accounts.admin_delete_user(target)
+    if not deleted:
+        raise ValueError("User not found.")
+    return {"deleted": True}
+
+
 def api_admin_update(body):
     _admin()
     try:
@@ -1165,9 +1194,11 @@ PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/log
                  "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
-          "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
+          "/api/signup": api_signup, "/api/signup/verify": api_signup_verify, "/api/signup/resend": api_signup_resend,
+          "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
-          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
+          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update,
+          "/api/adminuserdelete": api_admin_delete_user, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
