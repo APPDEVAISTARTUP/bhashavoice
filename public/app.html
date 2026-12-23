@@ -1007,6 +1007,8 @@ pre.code .k{color:#ff9a5c}
     <div class="field"><label class="lbl" for="auth-pass">Password</label><input class="txt" id="auth-pass" type="password" autocomplete="current-password" placeholder="At least 8 characters" required></div>
     <div class="field" data-signup data-code hidden><label class="lbl" for="auth-code">Invite code</label><input class="txt" id="auth-code" autocomplete="off" placeholder="Ask the owner for a code"></div>
     <label class="consent" data-signup hidden style="margin-top:12px"><input type="checkbox" id="auth-terms"> <span>I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms</a>, <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/legal.html#voice" target="_blank" rel="noopener">Voice Cloning Policy</a>.</span></label>
+    <div class="field" id="auth-verification" hidden><label class="lbl" for="auth-verification-code">Email verification code</label><input class="txt" id="auth-verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit code"></div>
+    <button class="btn btn-ghost" id="auth-resend" type="button" hidden style="width:100%">Resend verification code</button>
     <div class="auth-err" id="auth-err" role="alert"></div>
     <button class="btn btn-brand" id="auth-go" type="submit" style="width:100%;height:48px;margin-top:4px">Sign in</button>
     <div class="auth-switch" id="auth-switch"></div>
@@ -2015,12 +2017,17 @@ async function renderAdmin(){
     <td><select data-plan>${plans.map(([k,p])=>`<option value="${k}" ${k===u.plan?"selected":""}>${esc(p.name)}</option>`).join("")}</select></td>
     <td class="num">${fmtN(u.credits)}</td><td class="num">${fmtN(u.used)}</td>
     <td style="white-space:nowrap;color:var(--muted)">${new Date(u.created_at).toLocaleDateString([], {day:"numeric",month:"short",year:"numeric"})}</td>
-    <td><div class="admin-acts"><button class="chip-btn" data-grant>+ Credits</button><button class="chip-btn" data-toggle>${u.disabled?"Enable":"Disable"}</button></div></td></tr>`).join("");
+    <td><div class="admin-acts"><button class="chip-btn" data-grant>+ Credits</button><button class="chip-btn" data-toggle>${u.disabled?"Enable":"Disable"}</button>${u.is_admin?"":'<button class="chip-btn" data-delete style="color:var(--err)">Delete</button>'}</div></td></tr>`).join("");
   const upd=async(id,body)=>{try{await api("/api/adminupdate",{user_id:id,...body});toast("Saved");renderAdmin()}catch(e){toast(e.message,true)}};
   $$("#admin-users tr[data-id]").forEach(tr=>{const id=tr.dataset.id, u=d.users.find(x=>x.id===id);
     tr.querySelector("[data-plan]").onchange=e=>upd(id,{plan:e.target.value});
     tr.querySelector("[data-grant]").onclick=()=>{const n=prompt(`Credits to add for ${u.email} (use a minus sign to remove):`,"10000");if(n&&+n)upd(id,{credits:+n,note:prompt("Note (optional):","Added by admin")||"Added by admin"})};
     tr.querySelector("[data-toggle]").onclick=()=>{if(u.id===USER.id)return toast("You can't disable your own account.",true);if(confirm(`${u.disabled?"Enable":"Disable"} ${u.email}?`))upd(id,{disabled:!u.disabled})};
+    tr.querySelector("[data-delete]")?.addEventListener("click",async()=>{
+      if(u.is_admin)return;
+      if(!confirm(`Permanently delete ${u.email}? This removes their account, credits, usage history, jobs and saved voice records. Payment records are retained for accounting. They can sign up again with this email afterward.`))return;
+      try{await api("/api/adminuserdelete",{user_id:id});toast("User deleted. They can sign up again.");renderAdmin()}catch(e){toast(e.message,true)}
+    });
   });
 }
 $("#admin-maint").onclick=e=>busy(e.currentTarget,"Running…",async()=>{const r=await api("/api/cron");toast(`Done: ${r.jobs_settled||0} jobs settled, ${r.uploads_deleted} old uploads removed`)});
@@ -2028,6 +2035,7 @@ $("#admin-q").oninput=()=>{clearTimeout(adminTimer);adminTimer=setTimeout(render
 
 /* ---------- accounts ---------- */
 let USER=null, AUTH={accounts:false};
+let VERIFYING=false, VERIFY_EMAIL="";
 /* Invite links look like /?ref=CODE. Keep the code until the visitor signs up. */
 let REF=null, WANT_SIGNUP=false;
 (()=>{
@@ -2039,6 +2047,8 @@ let REF=null, WANT_SIGNUP=false;
 })();
 function showAuth(mode){
   const box=$("#auth"); if(!box.hidden&&!mode) return; box.hidden=false; if(Call.active) $("#call-end").click();
+  VERIFYING=false; VERIFY_EMAIL="";
+  $("#auth-verification").hidden=true; $("#auth-resend").hidden=true; $("#auth-email").readOnly=false;
   const signup=mode==="signup";
   $("#auth-title").textContent=signup?"Create your account":"Welcome back";
   $("#auth-sub").textContent=signup?"Start creating with natural Indian voices.":"Sign in to your BhashaVoice studio.";
@@ -2083,12 +2093,36 @@ $("#auth-form").onsubmit=async e=>{
   e.preventDefault(); const mode=e.target.dataset.mode, btn=$("#auth-go"), old=btn.textContent;
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>'+old; $("#auth-err").textContent="";
   try{
-    const r=await fetch("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value,accept_terms:$("#auth-terms").checked,ref:REF})});
+    const endpoint=VERIFYING?"/api/signupverify":"/api/"+mode;
+    const payload=VERIFYING
+      ? {email:VERIFY_EMAIL,verification_code:$("#auth-verification-code").value}
+      : {email:$("#auth-email").value,password:$("#auth-pass").value,name:$("#auth-name").value,code:$("#auth-code").value,accept_terms:$("#auth-terms").checked,ref:REF};
+    const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const j=await r.json().catch(()=>({error:"Server error"}));
     if(!r.ok) throw new Error(j.error||"Something went wrong.");
+    if(mode==="signup"&&!VERIFYING&&j.verification_required){
+      VERIFYING=true; VERIFY_EMAIL=j.email;
+      $("#auth-name").closest(".field").hidden=true;
+      $("#auth-pass").closest(".field").hidden=true;
+      $("#auth-code").closest(".field").hidden=true;
+      $("#auth-terms").closest(".consent").hidden=true;
+      $("#auth-email").readOnly=true;
+      $("#auth-verification").hidden=false; $("#auth-resend").hidden=false;
+      $("#auth-title").textContent="Verify your email";
+      $("#auth-sub").textContent="We sent a 6-digit code to "+VERIFY_EMAIL+". It expires in 10 minutes.";
+      $("#auth-go").textContent="Verify & create account";
+      btn.disabled=false; $("#auth-verification-code").focus(); return;
+    }
     location.reload();
-  }catch(err){$("#auth-err").textContent=err.message;btn.disabled=false;btn.textContent=old}
+  }catch(err){$("#auth-err").textContent=err.message;btn.disabled=false;btn.textContent=VERIFYING?"Verify & create account":old}
 };
+$("#auth-resend").onclick=async()=>{
+  const b=$("#auth-resend"); b.disabled=true;
+  try{await api("/api/signupresend",{email:VERIFY_EMAIL});toast("A new verification code has been sent.")}
+  catch(e){toast(e.message,true)}
+  finally{b.disabled=false}
+};
+
 function renderUser(){
   const slot=$("#user-slot"); if(!USER){slot.hidden=true;return}
   $("#credit-pill").hidden=false; $("#live-pill").hidden=true; setCredits(USER.credits);
