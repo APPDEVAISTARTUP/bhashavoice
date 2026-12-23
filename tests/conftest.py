@@ -30,7 +30,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql://bv:bv@127.0.0.1:5432/bhashav
 sys.path.insert(0, str(ROOT))
 
 from api import index  # noqa: E402
-from backend import wallet, db  # noqa: E402
+from backend import wallet, db, accounts  # noqa: E402
 from server import LocalHandler  # noqa: E402
 
 FAKE_MP3 = b"ID3" + b"\x00" * 64
@@ -122,10 +122,16 @@ def base_url():
 
 
 @pytest.fixture
-def make_user(base_url):
+def make_user(base_url, monkeypatch):
+    codes = {}
+    monkeypatch.setattr(accounts, "RESEND_API_KEY", "test-resend-key")
+    monkeypatch.setattr(accounts, "EMAIL_FROM", "BhashaVoice Test <test@example.com>")
+    monkeypatch.setattr(accounts, "_send_signup_code", lambda email, name, code: codes.__setitem__(email, code))
     def make(email="user@example.com", password="password123", name="Test"):
         c = httpx.Client(base_url=base_url, timeout=30)
         r = c.post("/api/signup", json={"email": email, "password": password, "name": name, "accept_terms": True})
-        assert r.status_code == 200, r.text
+        assert r.status_code == 200 and r.json().get("verification_required"), r.text
+        v = c.post("/api/signupverify", json={"email": email, "verification_code": codes[email]})
+        assert v.status_code == 200, v.text
         return c
     return make
