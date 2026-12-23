@@ -1,0 +1,5 @@
+---
+import Base from '../layouts/Base.astro';
+import {updates} from '../config';
+---
+<Base title="Product Updates | BhashaVoice" description="The latest features, improvements and announcements from BhashaVoice." path="/updates/"><div class="wrap pagehead"><span class="eyebrow">CHANGELOG / PRODUCT PULSE</span><h1>New things.<br/><em>Better ways to create.</em></h1><p class="muted">A running log of what’s changing across BhashaVoice.</p></div><section class="wrap section update-list">{updates.map((u,i)=><article class="update-row"><time>{new Date(u.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</time><div><span class="eyebrow">UPDATE / 0{i+1}</span><h2>{u.title}</h2><p>{u.description}</p></div><span>↗</span></article>)}</section></Base>

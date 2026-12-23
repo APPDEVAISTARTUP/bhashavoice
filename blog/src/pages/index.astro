@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Snow from '../components/Snow.astro';
+import {getCollection} from 'astro:content';
+import {updates,SIGNUP} from '../config';
+const posts=(await getCollection('posts')).sort((a,b)=>b.data.pubDate-a.data.pubDate).slice(0,2);
+const cover=(post)=>post.data.coverImage || '/images/bhasha-bridge-cover.svg';
+const label=(post)=>post.data.tags?.[0] || 'BhashaVoice Guide';
+---
+<Base title="BhashaVoice Journal — AI Voice Guides, Product Updates & Creator Stories" description="Explore practical AI voice guides, BhashaVoice product updates and creator tips for Indian languages.">
+<section class="journal-hero">
+  <Snow/>
+  <div class="wrap journal-hero-inner">
+    <div class="journal-hero-copy">
+      <span class="eyebrow"><i></i> THE BHASHAVOICE JOURNAL</span>
+      <h1>BhashaVoice <span>Journal</span></h1>
+      <p>AI voice guides, product updates and creator stories for a world that speaks many languages.</p>
+      <a class="btn" href={SIGNUP}>Free try karo <span>↗</span></a>
+    </div>
+    <aside class="latest-updates">
+      <h2>Latest Updates</h2>
+      {updates.slice(0,3).map(u=><div class="latest-update"><i></i><span>{u.title}</span></div>)}
+      <a href="/updates/">View all updates <span>→</span></a>
+    </aside>
+  </div>
+</section>
+<main class="wrap journal-main">
+  <section class="journal-articles">
+    <div class="journal-section-head"><h2>Latest Articles</h2><a href="/blog/">Explore all articles <span>→</span></a></div>
+    <div class="journal-card-grid">
+      {posts.map((p,i)=><a class="journal-card" href={'/blog/'+p.slug+'/'} aria-label={'Read '+p.data.title}>
+        <div class="journal-card-image">
+          <img src={cover(p)} alt={p.data.title+' — BhashaVoice Journal cover'} loading="lazy"/>
+          <span class="journal-pill">{p.data.tags?.[0] || label(p)}</span>
+        </div>
+        <div class="journal-card-body">
+          <h3>{p.data.title}</h3>
+          <div class="journal-meta"><span>▣ {p.data.pubDate.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span><span>◷ {i===0?'5':'4'} min read</span><span class="journal-tag">{p.slug.includes('podcast')?'Podcast':'Tools'}</span></div>
+          <p>{p.data.description}</p>
+          <span class="journal-read">Read More <b>→</b></span>
+        </div>
+      </a>)}
+    </div>
+  </section>
+  <section class="journal-bottom-cta">
+    <div><span class="eyebrow">MAKE MORE WITH YOUR VOICE</span><h2>Bring every idea to life.</h2><p>Explore AI voice tools built for creators, teams and businesses.</p></div>
+    <a class="btn" href={SIGNUP}>Open BhashaVoice ↗</a>
+  </section>
+</main>
+</Base>
