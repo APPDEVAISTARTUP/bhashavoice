@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import re
+import secrets
 import time
 import uuid
 from datetime import timedelta
@@ -18,6 +19,8 @@ SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+EMAIL_FROM = os.environ.get("EMAIL_FROM", "").strip()
 ENABLED = bool(SESSION_SECRET)
 SESSION_DAYS = 30
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -143,7 +146,37 @@ def _create_user(c, uid, email, name, salt, pw_hash):
     return user
 
 
-def signup(body, ip):
+def _verification_digest(email, code):
+    return hashlib.sha256(f"{email}:{code}:{SESSION_SECRET}".encode()).hexdigest()
+
+
+def _send_signup_code(email, name, code):
+    if not RESEND_API_KEY or not EMAIL_FROM:
+        raise AuthError("Email verification is not configured yet. Please try again later.")
+    html = (
+        "<div style='font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#172033'>"
+        "<h2 style='color:#ff6a1a'>Verify your BhashaVoice email</h2>"
+        f"<p>Hi {name.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')},</p>"
+        "<p>Use this one-time code to finish creating your account:</p>"
+        f"<p style='font-size:32px;font-weight:700;letter-spacing:8px'>{code}</p>"
+        "<p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>"
+        "<p>— BhashaVoice</p></div>"
+    )
+    try:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
+            json={"from": EMAIL_FROM, "to": [email], "subject": "Your BhashaVoice verification code",
+                  "html": html},
+            timeout=15,
+        )
+        if response.status_code >= 300:
+            raise AuthError("We couldn't send the verification email. Please try again shortly.")
+    except httpx.HTTPError:
+        raise AuthError("We couldn't send the verification email. Please try again shortly.")
+
+
+def begin_signup(body, ip):
     email = (body.get("email") or "").strip().lower()
     name = re.sub(r"\s+", " ", body.get("name") or "").strip()[:40] or email.split("@")[0]
     password = body.get("password") or ""
@@ -157,18 +190,84 @@ def signup(body, ip):
         raise AuthError("That invite code is not valid.")
     if not allow(f"signup:{ip}", 10, 3600):
         raise AuthError("Too many new accounts from this network. Try again in an hour.")
+    if db.one("SELECT 1 FROM users WHERE email = %s", (email,)):
+        raise AuthError("An account with this email already exists. Sign in instead.")
+    if not RESEND_API_KEY or not EMAIL_FROM:
+        raise AuthError("Email verification is not configured yet. Please try again later.")
+
     salt = os.urandom(16)
+    pw_hash = _hash(password, salt)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    db.execute(
+        """INSERT INTO signup_verifications
+           (email, name, pw_salt, pw_hash, code_hash, ref_code, expires_at, attempts, created_at)
+           VALUES (%s, %s, %s, %s, %s, %s, now() + interval '10 minutes', 0, now())
+           ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, pw_salt = EXCLUDED.pw_salt,
+             pw_hash = EXCLUDED.pw_hash, code_hash = EXCLUDED.code_hash, ref_code = EXCLUDED.ref_code,
+             expires_at = EXCLUDED.expires_at, attempts = 0, created_at = now()""",
+        (email, name, salt, pw_hash, _verification_digest(email, code), body.get("ref")),
+    )
+    try:
+        _send_signup_code(email, name, code)
+    except Exception:
+        db.execute("DELETE FROM signup_verifications WHERE email = %s", (email,))
+        raise
+    return {"verification_required": True, "email": email}
+
+
+def resend_signup_code(body, ip):
+    email = (body.get("email") or "").strip().lower()
+    if not EMAIL_RE.match(email):
+        raise AuthError("Enter a valid email address.")
+    if not allow(f"signup_resend:{email}", 3, 900):
+        raise AuthError("Too many verification emails. Please wait 15 minutes.")
+    row = db.one("SELECT name FROM signup_verifications WHERE email = %s AND expires_at > now()", (email,))
+    if not row:
+        raise AuthError("Your verification request expired. Please start signup again.")
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    # Deliver first; only rotate the stored code after Resend accepts the email.
+    # If delivery fails, the previous code remains usable instead of locking the user out.
+    _send_signup_code(email, row["name"], code)
+    db.execute("UPDATE signup_verifications SET code_hash = %s, expires_at = now() + interval '10 minutes', attempts = 0 WHERE email = %s",
+               (_verification_digest(email, code), email))
+    return {"sent": True, "email": email}
+
+
+def verify_signup(body, ip):
+    email = (body.get("email") or "").strip().lower()
+    code = re.sub(r"\D", "", body.get("verification_code") or "")
+    if not EMAIL_RE.match(email) or len(code) != 6:
+        raise AuthError("Enter the 6-digit code sent to your email.")
+    if not allow(f"signup_verify:{ip}", 30, 900):
+        raise AuthError("Too many verification attempts. Please wait and try again.")
+    row = db.one("""SELECT email, name, pw_salt, pw_hash, code_hash, ref_code
+                    FROM signup_verifications
+                    WHERE email = %s AND expires_at > now() AND attempts < 5""", (email,))
+    if not row:
+        raise AuthError("That code expired or is no longer valid. Request a new one.")
+    if not hmac.compare_digest(row["code_hash"], _verification_digest(email, code)):
+        db.execute("UPDATE signup_verifications SET attempts = attempts + 1 WHERE email = %s", (email,))
+        raise AuthError("That verification code is incorrect.")
+    if db.one("SELECT 1 FROM users WHERE email = %s", (email,)):
+        db.execute("DELETE FROM signup_verifications WHERE email = %s", (email,))
+        raise AuthError("An account with this email already exists. Sign in instead.")
 
     def go(c):
         with c.transaction():
+            pending = c.execute(
+                "SELECT * FROM signup_verifications WHERE email = %s AND expires_at > now() AND attempts < 5 FOR UPDATE",
+                (email,),
+            ).fetchone()
+            if not pending or not hmac.compare_digest(pending["code_hash"], _verification_digest(email, code)):
+                raise AuthError("That verification code expired or is no longer valid. Request a new one.")
             if c.execute("SELECT 1 FROM users WHERE email = %s", (email,)).fetchone():
                 raise AuthError("An account with this email already exists. Sign in instead.")
-            user = _create_user(c, uuid.uuid4(), email, name, salt, _hash(password, salt))
+            user = _create_user(c, uuid.uuid4(), email, pending["name"], bytes(pending["pw_salt"]), bytes(pending["pw_hash"]))
             c.execute("UPDATE users SET terms_accepted_at = now() WHERE id = %s", (user["id"],))
-            referrals.attach(c, user, body.get("ref"))
+            referrals.attach(c, user, pending["ref_code"])
+            c.execute("DELETE FROM signup_verifications WHERE email = %s", (email,))
             return user
     return db.run(go)
-
 
 def login(body, ip, legacy_lookup=None):
     """legacy_lookup(email) -> old Blob-stored record, used once to move pre-database accounts."""
