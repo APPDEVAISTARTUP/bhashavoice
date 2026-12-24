@@ -904,8 +904,17 @@ def hmac_hex(email):
 
 
 def api_signup(body):
-    user = accounts.signup(body, CLIENT_IP.get())
+    return accounts.begin_signup(body, CLIENT_IP.get())
+
+
+def api_signup_verify(body):
+    user = accounts.verify_signup(body, CLIENT_IP.get())
+    user["credits"] = billing.refill_if_due(user["id"])
     return ({"user": accounts.public(user)}, accounts.session_cookie(user))
+
+
+def api_signup_resend(body):
+    return accounts.resend_signup_code(body, CLIENT_IP.get())
 
 
 def api_login(body):
@@ -1186,13 +1195,15 @@ def api_cron(_):
 CLIENT_IP = contextvars.ContextVar("ip", default="")
 AI_ROUTES = {"/api/creator-insights", "/api/tts", "/api/clone", "/api/savevoice", "/api/longstt", "/api/dubjob",
              "/api/stt", "/api/dub", "/api/agent", "/api/interpret"}
-PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/login", "/api/google", "/api/logout",
+PUBLIC_ROUTES = {"/api/meta", "/api/me", "/api/health", "/api/signup", "/api/signupverify", "/api/signupresend", "/api/login", "/api/google", "/api/logout",
                  "/api/cron", "/api/refinfo"}
 ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_tts, "/api/clone": api_clone, "/api/savevoice": api_save_voice,
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
-          "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
+          "/api/signup": api_signup, "/api/signupverify": api_signup_verify, "/api/signupresend": api_signup_resend,
+          "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
-          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update, "/api/adminuserdelete": api_admin_delete_user, "/api/deleteaccount": api_delete_account,
+          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update,
+          "/api/adminuserdelete": api_admin_delete_user, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,

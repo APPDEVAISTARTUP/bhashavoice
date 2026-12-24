@@ -14,6 +14,47 @@ def credits(c):
     return c.get("/api/me").json()["user"]["credits"]
 
 
+
+def test_signup_requires_email_verification(base_url, monkeypatch):
+    from backend import accounts
+    sent = {}
+    monkeypatch.setattr(accounts, "RESEND_API_KEY", "test-resend-key")
+    monkeypatch.setattr(accounts, "EMAIL_FROM", "BhashaVoice Test <test@example.com>")
+    monkeypatch.setattr(accounts, "_send_signup_code", lambda email, name, code: sent.__setitem__(email, code))
+    payload = {"email": "verify@example.com", "password": "password123", "name": "Verify",
+               "accept_terms": True}
+    r = httpx.post(base_url + "/api/signup", json=payload)
+    assert r.status_code == 200 and r.json()["verification_required"]
+    assert db.one("SELECT 1 FROM users WHERE email = %s", ("verify@example.com",)) is None
+    v = httpx.post(base_url + "/api/signupverify",
+                   json={"email": "verify@example.com", "verification_code": sent["verify@example.com"]})
+    assert v.status_code == 200 and v.json()["user"]["email"] == "verify@example.com"
+
+
+def test_failed_resend_keeps_previous_signup_code(base_url, monkeypatch):
+    from backend import accounts
+    sent = {}
+    monkeypatch.setattr(accounts, "RESEND_API_KEY", "test-resend-key")
+    monkeypatch.setattr(accounts, "EMAIL_FROM", "BhashaVoice Test <test@example.com>")
+    monkeypatch.setattr(accounts, "_send_signup_code", lambda email, name, code: sent.__setitem__(email, code))
+    payload = {"email": "resend@example.com", "password": "password123", "name": "Resend",
+               "accept_terms": True}
+    r = httpx.post(base_url + "/api/signup", json=payload)
+    assert r.status_code == 200 and r.json()["verification_required"]
+    original_code = sent["resend@example.com"]
+
+    def fail_delivery(email, name, code):
+        raise accounts.AuthError("Email delivery failed")
+    monkeypatch.setattr(accounts, "_send_signup_code", fail_delivery)
+    failed = httpx.post(base_url + "/api/signupresend", json={"email": "resend@example.com"})
+    assert failed.status_code == 400
+
+    verified = httpx.post(base_url + "/api/signupverify",
+                          json={"email": "resend@example.com", "verification_code": original_code})
+    assert verified.status_code == 200
+    assert verified.json()["user"]["email"] == "resend@example.com"
+
+
 def test_signup_needs_terms_and_grants_welcome_credits(base_url, make_user):
     r = httpx.post(base_url + "/api/signup", json={"email": "a@example.com", "password": "password123"})
     assert r.status_code == 400 and "Terms" in r.json()["error"]
@@ -81,6 +122,9 @@ def test_admin_only_endpoints(make_user, sarvam):
     assert admin.post("/api/adminupdate", json={"user_id": uid, "credits": 500, "plan": "starter"}).status_code == 200
     me = user.get("/api/me").json()["user"]
     assert me["credits"] == 10_500 and me["plan"] == "starter"
+    deleted = admin.post("/api/adminuserdelete", json={"user_id": uid})
+    assert deleted.status_code == 200 and deleted.json()["deleted"] is True
+    assert db.one("SELECT 1 FROM users WHERE email = %s", ("u@example.com",)) is None
 
 
 def test_long_transcription_holds_then_settles(make_user, sarvam):
