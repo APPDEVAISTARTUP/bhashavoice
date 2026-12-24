@@ -282,6 +282,17 @@ def admin_users(query=""):
         GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200""", (q, q))
 
 
+def admin_delete_user(user_id):
+    """Permanently remove a non-admin account; payment rows remain for accounting."""
+    row = db.one("SELECT is_admin FROM users WHERE id = %s", (user_id,))
+    if not row:
+        return False
+    if row["is_admin"]:
+        raise ValueError("Admin accounts cannot be deleted from this panel.")
+    db.execute("DELETE FROM users WHERE id = %s", (user_id,))
+    return True
+
+
 def admin_set_plan(user_id, plan):
     if plan not in billing.PLANS:
         raise ValueError("Unknown plan.")
