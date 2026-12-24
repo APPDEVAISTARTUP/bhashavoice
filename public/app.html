@@ -2025,6 +2025,7 @@ async function renderAdmin(){
       if(u.is_admin)return;
       if(!confirm(`Permanently delete ${u.email}? This removes their account, credits, usage history, jobs and saved voice records. Payment records are retained for accounting. They can sign up again with this email afterward.`))return;
       try{await api("/api/adminuserdelete",{user_id:id});toast("User deleted. They can sign up again.");renderAdmin()}catch(e){toast(e.message,true)}
+    });
   });
 }
 $("#admin-maint").onclick=e=>busy(e.currentTarget,"Running…",async()=>{const r=await api("/api/cron");toast(`Done: ${r.jobs_settled||0} jobs settled, ${r.uploads_deleted} old uploads removed`)});
