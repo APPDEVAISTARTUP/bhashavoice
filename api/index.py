@@ -1042,6 +1042,31 @@ def api_admin_users(query):
                       for u in accounts.admin_users(query.get("q", ""))]}
 
 
+def api_admin_delete_user(body):
+    _admin()
+    try:
+        target = uuid.UUID(body.get("user_id") or "")
+    except ValueError:
+        raise ValueError("Bad user id.")
+    if target == _uid():
+        raise PermissionError("You can't delete your own admin account.")
+    target_row = db.one("SELECT is_admin FROM users WHERE id = %s", (target,))
+    if not target_row:
+        raise ValueError("User not found.")
+    if target_row["is_admin"]:
+        raise PermissionError("Admin accounts cannot be deleted from this panel.")
+    rows = db.all_rows("SELECT id FROM voices WHERE user_id = %s", (target,))
+    for row in rows:
+        try:
+            client.voice_cloning.delete_voice(row["id"])
+        except Exception as e:
+            print("admin delete user: voice", row["id"], repr(e)[:120])
+    deleted = accounts.admin_delete_user(target)
+    if not deleted:
+        raise ValueError("User not found.")
+    return {"deleted": True}
+
+
 def api_admin_update(body):
     _admin()
     try:
@@ -1167,7 +1192,7 @@ ROUTES = {"/api/audiobook-translate": api_audiobook_translate, "/api/tts": api_t
           "/api/deletevoice": api_delete_voice, "/api/longstt": api_longstt, "/api/dubjob": api_dubjob,
           "/api/signup": api_signup, "/api/login": api_login, "/api/google": api_google, "/api/logout": api_logout,
           "/api/stt": api_stt, "/api/dub": api_dub, "/api/agent": api_agent, "/api/interpret": api_interpret, "/api/audiobook-extract": api_audiobook_extract, "/api/hidejob": api_hide_job,
-          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update, "/api/deleteaccount": api_delete_account,
+          "/api/creator-insights": api_creator_insights, "/api/adminupdate": api_admin_update, "/api/adminuserdelete": api_admin_delete_user, "/api/deleteaccount": api_delete_account,
           "/api/paycreate": api_pay_create, "/api/paysubmit": api_pay_submit, "/api/paycancel": api_pay_cancel,
           "/api/adminpayment": api_admin_payment, "/api/adminwallet": api_admin_wallet_record}
 GET_ROUTES = {"/api/meta": api_meta, "/api/health": api_health, "/api/myvoices": api_my_voices, "/api/me": api_me,
