@@ -2015,12 +2015,16 @@ async function renderAdmin(){
     <td><select data-plan>${plans.map(([k,p])=>`<option value="${k}" ${k===u.plan?"selected":""}>${esc(p.name)}</option>`).join("")}</select></td>
     <td class="num">${fmtN(u.credits)}</td><td class="num">${fmtN(u.used)}</td>
     <td style="white-space:nowrap;color:var(--muted)">${new Date(u.created_at).toLocaleDateString([], {day:"numeric",month:"short",year:"numeric"})}</td>
-    <td><div class="admin-acts"><button class="chip-btn" data-grant>+ Credits</button><button class="chip-btn" data-toggle>${u.disabled?"Enable":"Disable"}</button></div></td></tr>`).join("");
+    <td><div class="admin-acts"><button class="chip-btn" data-grant>+ Credits</button><button class="chip-btn" data-toggle>${u.disabled?"Enable":"Disable"}</button>${u.is_admin?"":'<button class="chip-btn" data-delete style="color:var(--err)">Delete</button>'}</div></td></tr>`).join("");
   const upd=async(id,body)=>{try{await api("/api/adminupdate",{user_id:id,...body});toast("Saved");renderAdmin()}catch(e){toast(e.message,true)}};
   $$("#admin-users tr[data-id]").forEach(tr=>{const id=tr.dataset.id, u=d.users.find(x=>x.id===id);
     tr.querySelector("[data-plan]").onchange=e=>upd(id,{plan:e.target.value});
     tr.querySelector("[data-grant]").onclick=()=>{const n=prompt(`Credits to add for ${u.email} (use a minus sign to remove):`,"10000");if(n&&+n)upd(id,{credits:+n,note:prompt("Note (optional):","Added by admin")||"Added by admin"})};
     tr.querySelector("[data-toggle]").onclick=()=>{if(u.id===USER.id)return toast("You can't disable your own account.",true);if(confirm(`${u.disabled?"Enable":"Disable"} ${u.email}?`))upd(id,{disabled:!u.disabled})};
+    tr.querySelector("[data-delete]")?.addEventListener("click",async()=>{
+      if(u.is_admin)return;
+      if(!confirm(`Permanently delete ${u.email}? This removes their account, credits, usage history, jobs and saved voice records. Payment records are retained for accounting. They can sign up again with this email afterward.`))return;
+      try{await api("/api/adminuserdelete",{user_id:id});toast("User deleted. They can sign up again.");renderAdmin()}catch(e){toast(e.message,true)}
   });
 }
 $("#admin-maint").onclick=e=>busy(e.currentTarget,"Running…",async()=>{const r=await api("/api/cron");toast(`Done: ${r.jobs_settled||0} jobs settled, ${r.uploads_deleted} old uploads removed`)});
